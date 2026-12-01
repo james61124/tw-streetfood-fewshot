@@ -31,7 +31,7 @@
 
 ## 開工準備
 
-第一天的目標是四個人都能從同一個 repo、同一份資料路徑跑起來。程式放 GitHub，圖片和模型權重放共用雲端硬碟（圖片不進 git）。
+第一天的目標是四個人都能從同一個 repo、同一份資料路徑跑起來。程式和整理好的圖（`data/clean/`，約 130 MB）都放 GitHub private repo；原始爬圖和模型權重不進 git，權重放共用雲端硬碟。
 
 **環境**：Python 3.11、PyTorch + torchvision、`open_clip_torch`（或 OpenAI `clip`）、scikit-learn、`pytorch-grad-cam`、`imagehash`、`rembg`、pandas、matplotlib。算力用 Colab 或學校 cluster 的單張 GPU。
 
@@ -39,9 +39,9 @@
 
 ```
 tw-food/
-  data/            # 不進 git，指向共用硬碟
-    raw/<class>/   # 爬下來的原圖
-    clean/<class>/ # 去重、人工檢查後
+  data/
+    raw/<class>/   # 爬下來的原圖（不進 git）
+    clean/<class>/ # 去重、人工檢查後（進 git）
     unknown/<A|B>/<class>/
   splits/          # manifest.csv、fewshot_k{5,10,20,50}_s{0,1,2}.csv
   src/
@@ -57,8 +57,8 @@ tw-food/
 
 **第一天清單**
 
-- [ ] 開 GitHub repo，四人都加進來
-- [ ] 開共用硬碟資料夾 `data/`，路徑寫進 `config.yaml`
+- [x] 開 GitHub repo（james61124/tw-streetfood-fewshot，private）
+- [ ] 四人都加進 repo
 - [ ] 每個人在 Colab 跑通 `import torch, open_clip`，載入 ResNet-50 與 CLIP ViT-B/32
 - [ ] 定案類別名單（見「資料規格」）
 - [ ] 確認期末海報與報告的繳交日

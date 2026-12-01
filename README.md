@@ -38,7 +38,7 @@ open review/review_all.html           # 直接用瀏覽器開；或 python -m ht
 ## 共用規則
 
 1. **類別只在 [classes.yaml](classes.yaml) 定義**。要新增或換類別、改關鍵字，改這個檔，不要寫死在程式裡。
-2. **路徑只在 [config.yaml](config.yaml) 設定**。`data/` 不進 git，放在共用硬碟，各自把 `data_root` 指過去。
+2. **路徑只在 [config.yaml](config.yaml) 設定**。`data/clean/`（整理好的圖，約 130 MB）在 repo 裡，clone 下來就能跑；`data/raw/`（原始爬圖）不進 git。
 3. **實驗只讀 `splits/*.csv`**，不直接掃資料夾，確保大家用同一份切分。
 4. **每次實驗輸出一個 `results/<exp>.json`**，欄位見 PLAN.md「結果檔欄位」。圖一律從 results 產生。
 5. 開 branch 做事，PR 合進 `main`。
@@ -50,9 +50,9 @@ open review/review_all.html           # 直接用瀏覽器開；或 python -m ht
 classes.yaml   類別、易混淆配對、爬圖關鍵字
 config.yaml    共用路徑與參數
 src/           腳本（scrape → dedup → make_splits → train / clip / ood / gradcam）
-data/          圖片（不進 git）
-  raw/<class>/       爬下來的原圖 + meta.csv（來源網址）
-  clean/<class>/     去重、人工檢查後
+data/          圖片
+  raw/<class>/       爬下來的原圖 + meta.csv（來源網址，不進 git）
+  clean/<class>/     去重、人工檢查後（進 git）
 splits/        manifest.csv 與 few-shot 子集
 prompts/       CLIP 菜名與外觀描述
 results/       實驗結果 json / csv
