@@ -1,0 +1,11 @@
+# 共用路徑。data_root 改成你自己掛載的共用硬碟位置，其他人不用動程式。
+data_root: data
+splits_dir: splits
+results_dir: results
+image_size: 224
+min_side: 224
+dedup_hamming: 6       # phash 距離 <= 6 視為重複
+val_per_class: 20
+test_per_class: 50
+fewshot_k: [5, 10, 20, 50]
+seeds: [0, 1, 2]

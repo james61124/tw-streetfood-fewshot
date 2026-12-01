@@ -1,0 +1,11 @@
+.venv/
+__pycache__/
+data/
+ckpt/
+*.npy
+.DS_Store
+cache/
+*.pt
+outputs/*/logits.npy
+*.log
+review/

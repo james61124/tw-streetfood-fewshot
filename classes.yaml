@@ -1,0 +1,83 @@
+# 類別定義：所有腳本都從這裡讀類別，不要在程式裡寫死。
+# role: known = 已知類別（RQ1/RQ3）；unknown_A = 選門檻用；unknown_B = 最終測試用（RQ2）
+# confusable_with: 刻意放進來的易混淆對象
+# queries: 爬圖關鍵字（中文 / 英文 / 拼音 / 地名店名）。新增關鍵字直接加；
+#          從列表刪掉的關鍵字，跑 `scrape.py --purge-blocked` 會一併刪掉它抓到的圖。
+
+known:
+  jipai:
+    zh: 雞排
+    en: Taiwanese fried chicken cutlet
+    confusable_with: yansuji
+    queries: [台灣雞排, Taiwanese fried chicken cutlet, ji pai fried chicken, 夜市 雞排, 炸雞排 大雞排, 豪大大雞排, 雞排 切塊 胡椒粉, 脆皮雞排, 雞排 夜市小吃 美食, Taiwan night market chicken cutlet, 卡啦雞排, 雞排 開箱]
+  yansuji:
+    zh: 鹽酥雞
+    en: Taiwanese popcorn chicken
+    confusable_with: jipai
+    queries: [鹽酥雞, Taiwanese popcorn chicken, yan su ji, 夜市 鹽酥雞, 鹹酥雞 九層塔]
+  diguaqiu:
+    zh: 地瓜球
+    en: sweet potato balls
+    confusable_with: zhimaqiu
+    # 刪掉 "Taiwanese sweet potato balls"：抓到大量芋圓 / 地瓜圓甜湯
+    queries: [地瓜球, QQ ball sweet potato, 夜市 地瓜球, 炸地瓜球 QQ球, sweet potato balls night market Taiwan, QQ蛋 地瓜球]
+  zhimaqiu:
+    zh: 芝麻球
+    en: sesame balls
+    confusable_with: diguaqiu
+    queries: [芝麻球, fried sesame balls, jian dui sesame ball, 炸芝麻球, 芝麻球 紅豆, 麻糬芝麻球]
+  bawan:
+    zh: 肉圓
+    en: ba-wan meatball dumpling
+    confusable_with: wagui
+    queries: [肉圓, bawan Taiwanese meatball, ba wan, 彰化肉圓, 清蒸肉圓, 炸肉圓 北斗, 肉圓 台中, 屏東肉圓, 肉圓 醬汁, 新竹肉圓, Taiwanese ba-wan dumpling]
+  wagui:
+    zh: 碗粿
+    en: wa-gui savory rice pudding
+    confusable_with: bawan
+    queries: [碗粿, wa gui rice pudding, Taiwanese bowl rice cake, 台南碗粿, 碗粿 小吃, 碗粿 肉燥]
+  luroufan:
+    zh: 滷肉飯
+    en: braised pork rice
+    confusable_with: jiroufan
+    queries: [滷肉飯, Taiwanese braised pork rice, lu rou fan, 魯肉飯, 滷肉飯 小碗, 滷肉飯 台北]
+  jiroufan:
+    zh: 雞肉飯
+    en: Chiayi turkey rice
+    confusable_with: luroufan
+    queries: [雞肉飯, 嘉義雞肉飯, Chiayi turkey rice, 火雞肉飯, 嘉義火雞肉飯 雞肉絲, turkey rice Taiwan]
+  oajian:
+    zh: 蚵仔煎
+    en: oyster omelette
+    confusable_with: null
+    queries: [蚵仔煎, Taiwanese oyster omelette, o a jian, 夜市 蚵仔煎, 蚵仔煎 甜辣醬, oyster omelet Taiwan night market, 蚵仔煎 台南, 蚵仔煎 士林夜市, 蚵仔煎 推薦, 蚵仔煎 鐵板]
+  choudoufu:
+    zh: 臭豆腐
+    en: stinky tofu
+    confusable_with: null
+    queries: [臭豆腐, Taiwanese stinky tofu, fried stinky tofu, 炸臭豆腐 泡菜, 夜市 臭豆腐, 脆皮臭豆腐, 酥炸臭豆腐 台式泡菜, stinky tofu night market Taiwan, 臭豆腐 深坑, 臭豆腐 推薦 美食, crispy fried stinky tofu]
+
+unknown_A:
+  yutouqiu:
+    zh: 芋頭球
+    en: taro balls (fried)
+    looks_like: diguaqiu
+    queries: [炸芋頭球, fried taro balls, 芋丸 炸]
+  zhupai:
+    zh: 豬排
+    en: fried pork chop
+    looks_like: jipai
+    queries: [炸豬排 台式, Taiwanese fried pork chop, 排骨酥 豬排]
+
+unknown_B:
+  # 待定 2 類，候選：豬血糕、甜不辣、炸湯圓、蘿蔔糕
+  zhuxuegao:
+    zh: 豬血糕
+    en: pig blood cake
+    looks_like: null
+    queries: [豬血糕, pig blood cake Taiwan]
+  tianbula:
+    zh: 甜不辣
+    en: tempura fish cake (tianbula)
+    looks_like: yansuji
+    queries: [甜不辣, Taiwanese tianbula fish cake]

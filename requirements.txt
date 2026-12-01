@@ -1,0 +1,14 @@
+# data
+icrawler
+pyyaml
+pillow
+imagehash
+pandas
+# models (week 2+)
+torch
+torchvision
+open_clip_torch
+scikit-learn
+grad-cam
+rembg
+matplotlib
