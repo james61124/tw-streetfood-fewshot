@@ -6,6 +6,6 @@ ckpt/
 .DS_Store
 cache/
 *.pt
-outputs/*/logits.npy
 *.log
 review/
+!outputs/*/logits.npy

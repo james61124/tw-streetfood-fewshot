@@ -72,8 +72,8 @@ tw-food/
 | 1 | `classes.yaml`、`config.yaml` | 類別、關鍵字、共用路徑與參數（已完成） | 全員 |
 | 2 | `splits/manifest.csv`、`splits/fewshot_k{5,10,20,50,all}_s{0,1,2}.csv` | 固定的 train/val/test 與少樣本子集（已完成） | 全員 |
 | 3 | `src/common/` | 見下方函式介面（已完成） | 全員 |
-| 4 | `outputs/resnet50_full/` | `model.pt`、`logits.npy`、`preds.csv`（val + test 每張圖） | Ya-Chuan、Chun-Pei |
-| 5 | `examples/smoke_test.py` | 一支腳本把 1–4 全部呼叫一次並通過 | 全員（驗收用） |
+| 4 | `outputs/resnet50_full/` | `model.pt`（GitHub Release 下載）、`logits.npy`、`preds.csv`（val + test 每張圖）（已完成：test 0.918） | Ya-Chuan、Chun-Pei |
+| 5 | `examples/smoke_test.py` | 一支腳本把 1–4 全部呼叫一次並通過（已完成） | 全員（驗收用） |
 
 **`src/common/` 函式介面**（簽名先凍結，內部可以改）
 
@@ -230,9 +230,9 @@ rq1_resnet50_k10_s1,resnet50_ft,10,1,0.742,0.731,"{...}",ckpt/...
 **Hung-Chun（framework + 資料 + RQ1 CNN）**
 
 - [x] v0：`dedup.py`、`make_splits.py`、`review.py`，產生 splits
-- [ ] v0：`src/common/` 四個模組
-- [ ] v0：訓練 v0 ResNet-50，輸出 `outputs/resnet50_full/`
-- [ ] v0：`examples/smoke_test.py` 通過 → 通知組員
+- [x] v0：`src/common/` 四個模組
+- [x] v0：訓練 ResNet-50，輸出 `outputs/resnet50_full/`（test 0.918）
+- [x] v0：`examples/smoke_test.py` 通過 → 通知組員
 - [x] 正式資料集：爬圖、去重、人工初篩（3,299 張）、切分
 - [ ] `train.py`：Baseline 與 ResNet-50 × 5 種張數 × 3 種子（30 次）
 - [ ] 報告 Dataset 章節、RQ1 CNN 曲線、整合主圖、海報

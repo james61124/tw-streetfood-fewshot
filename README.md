@@ -78,4 +78,5 @@ figures/       報告與海報用圖
 | 資料 | 爬圖 → dedup → 人工初篩完成，每類 152–306 張可用 |
 | 切分 | `src/make_splits.py` 完成：val 20 / test 50，依來源網域分組；k=5/10/20/50/all × 3 seeds |
 | 人工初篩 | Hung-Chun 一人完成（3,299 張） |
-| v0 交接（5 項） | 3/5：yaml 設定、splits、`src/common/` 完成 |
+| v0 交接（5 項） | ✅ 5/5 完成。`model.pt` 從 GitHub Release 下載，放到 `outputs/resnet50_full/`；先跑 `python examples/smoke_test.py` |
+| 交接用 ResNet-50 | 全部資料、seed 0：val 0.880、test 0.918（`results/rq1_resnet50_kall_s0.json`） |
