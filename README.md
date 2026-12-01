@@ -51,7 +51,7 @@ The images (`data/clean/`, 130 MB) are already in the repo, so there is nothing 
 classes.yaml            The 10 known classes, look-alike pairs, unknown classes and search keywords
 config.yaml             Shared paths and parameters (image size, split sizes, k values, seeds)
 requirements.txt
-PLAN.md                 Work split, concrete tasks per person, timeline
+PLAN.md                 Work split and concrete tasks per person
 LABELING.md             Rules for judging whether an image is usable (in Chinese)
 
 src/

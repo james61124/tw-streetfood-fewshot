@@ -1,4 +1,4 @@
-# Project plan: tasks, deliverables, timeline
+# Project plan: tasks and deliverables
 
 Last updated: 2026-12-01. For setup and the shared code, see [README.md](README.md).
 
@@ -19,21 +19,16 @@ Rules that keep the lines independent:
 - Anyone who needs CLIP (Ya-Chuan, and Chun-Pei for blur) calls `encode_images` / `encode_texts` directly with a simple prompt such as `"A photo of {en}, a Taiwanese street food."` (`en` comes from `classes.yaml`). Nobody waits for Liang-Yu's final prompts. If Liang-Yu's prompts are ready before the end, you may switch to them and say so in the report.
 - Ya-Chuan scrapes the unknown classes directly, using the same pipeline as the known classes.
 
-## 2. Timeline
+## 2. Order of work
 
-The deadlines below are relative. **Fill in real dates once we confirm the final report and poster due dates.**
+The schedule is tight, so there are no weekly phases. Start now and work through your list in order.
 
-```
-Week 1 (now)   Everyone: run smoke_test.py -> ALL OK. Each line produces its first number (see "First step" below)
-Week 2         Main experiments for each line
-Week 3         Remaining experiments + figures. Results frozen at the end of week 3
-                 ◇ Checkpoint: every line has its results/*.json and draft figures in main
-Week 4         Each person writes their report section (1–1.5 pages + figures)
-                 Hung-Chun merges the sections, writes the intro/dataset/conclusion, makes the poster
-                 ◇ Checkpoint: full report draft -> everyone reviews -> submit
-```
+1. Run `python examples/smoke_test.py` until it prints `ALL OK`.
+2. Do your "First step" (table at the end of section 3) and post the result in the group chat.
+3. Run the rest of your experiments, make your figures and merge them into `main`.
+4. Write your report section (1–1.5 pages + figures) and send it to Hung-Chun. Hung-Chun merges all sections, writes the intro, dataset and conclusion, and makes the poster.
 
-If you are blocked for more than a day, tell the group chat. Do not silently wait.
+If you are blocked, tell the group chat right away. Do not silently wait.
 
 ## 3. Tasks per person
 
@@ -92,7 +87,7 @@ Goal: when the model sees a food it was never trained on, can a score tell it ap
    - **MSP** = max softmax and **Energy** = logsumexp(logits), from `load_resnet("outputs/resnet50_full/model.pt")`
    - **CLIP max similarity** = max cosine between the image and the 10 class-text embeddings
    - **MCM** = max of softmax(cosine / T), with T = 1 as in the paper; optionally also try a few T on val + unknown_A
-   - Use a simple text prompt for CLIP (see section 1). Switch to Liang-Yu's prompts only if they are ready before week 3.
+   - Use a simple text prompt for CLIP (see section 1). Switch to Liang-Yu's prompts only if they are ready before you run the final evaluation.
 3. **Threshold.** On known `val` + `unknown_A`, choose the threshold that accepts 95% of known images. Freeze it.
 4. **Evaluate** on known `test` + `unknown_B`. For each score, report:
    - AUROC
@@ -130,7 +125,7 @@ Goal: find out what the model gets wrong and whether it looks at the food or at 
 
 Deliverables: `src/gradcam.py`, `src/masking.py`, `src/blur.py`, `labels/gradcam_cc323.csv`, result JSONs, figures in `figures/rq3/`.
 
-### First step for each person (this week)
+### First step for each person
 
 | Who | First concrete output |
 | --- | --- |
@@ -180,10 +175,9 @@ Common to all methods:
 | CLIP does not know the dish names | Name-only zero-shot near chance | Report it honestly; it makes the description effect larger |
 | Few-shot runs unstable | Seeds differ by > 15 points at k = 5 | Add seeds 3 and 4 for k ≤ 10 |
 | Background removal fails | > 20% bad masks in a spot check | Drop masking and rely on Grad-CAM |
-| Training too slow | RQ1 not done by end of week 2 | Fewer baseline epochs, or run on the lab GPU in parallel |
+| Training too slow | RQ1 CNN runs falling behind the other lines | Fewer baseline epochs, or run on a second GPU in parallel |
 
 ## 7. Open decisions
 
-- [ ] Final report and poster due dates. This sets the real timeline.
-- [ ] unknown_B classes (Ya-Chuan, week 1)
+- [ ] unknown_B classes (Ya-Chuan, decide first)
 - [ ] Add all 4 members to the GitHub repo (Hung-Chun)
