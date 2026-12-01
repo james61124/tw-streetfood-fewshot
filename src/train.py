@@ -108,7 +108,9 @@ def main():
     loss_fn = nn.CrossEntropyLoss()
     print(f"{exp}: {len(train_ds)} train imgs, {epochs} epochs x {steps_per_epoch} steps on {dev}", flush=True)
 
-    val_dl = eval_dl(val_ds)
+    # persistent workers: on Windows every new worker re-imports torch (~10 s), so reuse them across epochs
+    val_dl = DataLoader(val_ds, batch_size=64, num_workers=a.workers, pin_memory=pin,
+                        persistent_workers=a.workers > 0)
     best = (-1.0, 0, None)
     t0 = time.time()
     for ep in range(1, epochs + 1):
