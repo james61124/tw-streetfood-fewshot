@@ -67,7 +67,7 @@ unknown_A:
     zh: 豬排
     en: fried pork chop
     looks_like: jipai
-    queries: [炸豬排 台式, Taiwanese fried pork chop, 排骨酥 豬排]
+    queries: [炸豬排 台式, Taiwanese fried pork chop, 排骨酥 豬排, Taiwanese pork chop]
 
 unknown_B:
   # 待定 2 類，候選：豬血糕、甜不辣、炸湯圓、蘿蔔糕
