@@ -1,0 +1,13 @@
+{
+  "exp": "rq2_tune_energy",
+  "method": "energy",
+  "note": "Tuning set only: threshold fit so 95% of known val is accepted. AUROC and FPR@95%TPR compare known val with unknown_A. test and unknown_B were not evaluated.",
+  "device": "cpu",
+  "n_known_val": 200,
+  "n_unknown_A": 128,
+  "auroc": 0.76359375,
+  "fpr_at_95_tpr": 0.6875,
+  "threshold_95_known": 3.9994428753852844,
+  "known_mean": 6.810588359832764,
+  "unknown_mean": 5.051762580871582
+}

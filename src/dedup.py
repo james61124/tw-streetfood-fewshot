@@ -4,7 +4,8 @@ then remove near-duplicates (pHash) within and across classes.
 Usage:
     python src/dedup.py                 # all classes found in data/raw
     python src/dedup.py --role known    # only known classes from classes.yaml
-Output (data/clean is rebuilt from scratch every run):
+Output (classes that have raw images are rebuilt; classes with no raw folder are left as they are,
+so a machine that only crawled the unknown classes does not delete the known-class images):
     data/clean/<class>/<class>_0001.jpg   RGB JPEG, longest side <= --max-side
     data/clean/clean_meta.csv             path,label,query,image_url,domain,phash,width,height
     data/clean/dedup_report.csv           every dropped raw image + reason
@@ -79,6 +80,54 @@ def screen_decision(item, screen, thr):
     return "no" if "no" in hits else ("ok" if "ok" in hits else "")
 
 
+def csv_lines(path: Path):
+    """Original lines and the newline used in the file. Missing file -> empty."""
+    if not path.exists():
+        return [], "\n"
+    raw = path.read_bytes()
+    newline = "\r\n" if b"\r\n" in raw else "\n"
+    return raw.decode("utf-8").splitlines(), newline
+
+
+def keep_other_labels(lines, label_index, drop_labels):
+    """Keep the header and every row whose label is not being rebuilt, without rewriting those rows."""
+    if not lines:
+        return []
+    kept = [lines[0]]
+    for line in lines[1:]:
+        if not line.strip():
+            continue
+        cols = next(csv.reader([line]))
+        if cols[label_index] not in drop_labels:
+            kept.append(line)
+    return kept
+
+
+def frozen_hashes(meta_lines):
+    """(label, pHash) for clean rows that this run must not delete or replace."""
+    if len(meta_lines) < 2:
+        return []
+    header = next(csv.reader([meta_lines[0]]))
+    li, pi = header.index("label"), header.index("phash")
+    out = []
+    for line in meta_lines[1:]:
+        cols = next(csv.reader([line]))
+        out.append((cols[li], imagehash.hex_to_hash(cols[pi])))
+    return out
+
+
+def write_table(path: Path, kept_lines, newline, rows, fields):
+    import io
+    buf = io.StringIO(newline="")
+    writer = csv.DictWriter(buf, fieldnames=fields, extrasaction="ignore", lineterminator=newline)
+    if not kept_lines:
+        writer.writeheader()
+    for row in rows:
+        writer.writerow(row)
+    body = (newline.join(kept_lines) + newline) if kept_lines else ""
+    path.write_bytes((body + buf.getvalue()).encode("utf-8"))
+
+
 def find_groups(items, thr):
     """Union-find over items whose pHash Hamming distance <= thr."""
     bits = np.array([it["phash"].hash.flatten() for it in items], dtype=bool)
@@ -120,8 +169,27 @@ def main():
         items += k
         dropped += d
 
+    clean = data / "clean"
+    meta_lines, meta_nl = csv_lines(clean / "clean_meta.csv")
+    report_lines, report_nl = csv_lines(clean / "dedup_report.csv")
+    meta_kept = keep_other_labels(meta_lines, 1, set(labels))
+    report_kept = keep_other_labels(report_lines, 0, set(labels))
+    scanned = list(items)
+    anchors = frozen_hashes(meta_kept)
+    fresh = []
+    for m in items:
+        hits = [lab for lab, h in anchors
+                if (h.hash.flatten() != m["phash"].hash.flatten()).sum() <= cfg["dedup_hamming"]]
+        if any(lab != m["label"] for lab in hits):
+            dropped.append({**m, "reason": "dup_cross"})
+        elif hits:
+            dropped.append({**m, "reason": "dup_within"})
+        else:
+            fresh.append(m)
+    items = fresh
+
     keep = []
-    for g in find_groups(items, cfg["dedup_hamming"]):
+    for g in find_groups(items, cfg["dedup_hamming"]) if items else []:
         members = [items[i] for i in g]
         if len({m["label"] for m in members}) > 1:
             dropped += [{**m, "reason": "dup_cross"} for m in members]
@@ -140,37 +208,33 @@ def main():
             final.append(m)
     keep = final
 
-    clean = data / "clean"
-    if clean.exists():
-        shutil.rmtree(clean)
-    clean.mkdir(parents=True)
+    clean.mkdir(parents=True, exist_ok=True)
+    meta_fields = ["path", "label", "query", "image_url", "domain", "phash", "width", "height", "screen"]
+    report_fields = ["label", "raw", "reason", "query", "image_url", "domain"]
     out_rows = []
     for lab in labels:
         mine = sorted((m for m in keep if m["label"] == lab), key=lambda m: m["raw"])
-        (clean / lab).mkdir()
+        folder = clean / lab
+        if folder.exists():
+            shutil.rmtree(folder)
+        folder.mkdir()
         for m in mine:
             rel = Path(lab) / f"{lab}_{m['phash']}.jpg"
             with Image.open(ROOT / m["raw"]) as im:
                 im = im.convert("RGB")
                 im.thumbnail((a.max_side, a.max_side))
                 im.save(clean / rel, quality=92)
-            out_rows.append({"path": str(Path("clean") / rel), "label": lab, "query": m["query"],
+            out_rows.append({"path": str(Path("clean") / rel).replace("\\", "/"), "label": lab, "query": m["query"],
                              "image_url": m["image_url"], "domain": m["domain"], "phash": str(m["phash"]),
                              "width": m["width"], "height": m["height"], "screen": m["screen"]})
 
-    with open(clean / "clean_meta.csv", "w", newline="", encoding="utf-8") as f:
-        w = csv.DictWriter(f, fieldnames=list(out_rows[0]))
-        w.writeheader()
-        w.writerows(out_rows)
-    with open(clean / "dedup_report.csv", "w", newline="", encoding="utf-8") as f:
-        w = csv.DictWriter(f, fieldnames=["label", "raw", "reason", "query", "image_url", "domain"], extrasaction="ignore")
-        w.writeheader()
-        w.writerows(dropped)
+    write_table(clean / "clean_meta.csv", meta_kept, meta_nl, out_rows, meta_fields)
+    write_table(clean / "dedup_report.csv", report_kept, report_nl, dropped, report_fields)
 
     reasons = sorted({d["reason"] for d in dropped})
     print(f"{'class':12s} {'raw':>5s} {'clean':>6s} {'':8s} " + "  ".join(f"{r:>10s}" for r in reasons))
     for lab in labels:
-        raw = sum(1 for x in items if x["label"] == lab) + sum(1 for d in dropped if d["label"] == lab and d["reason"] in ("thumbnail", "too_small", "bad_aspect", "unreadable"))
+        raw = sum(1 for x in scanned if x["label"] == lab) + sum(1 for d in dropped if d["label"] == lab and d["reason"] in ("thumbnail", "too_small", "bad_aspect", "unreadable"))
         n = sum(1 for r in out_rows if r["label"] == lab)
         cnt = [sum(1 for d in dropped if d["label"] == lab and d["reason"] == r) for r in reasons]
         n_ok = sum(1 for r in out_rows if r["label"] == lab and r["screen"] == "ok")
