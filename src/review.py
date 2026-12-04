@@ -226,7 +226,7 @@ def main():
     name = a.name or ("_".join(a.split) if a.split else "all" if a.all else "_".join(a.classes)) + ("_new" if a.new else "")
     out_dir = ROOT / "review"
     out_dir.mkdir(exist_ok=True)
-    prefix = Path("..") / data.relative_to(ROOT)
+    prefix = (Path("..") / data.relative_to(ROOT)).as_posix()
     html = (PAGE.replace("__ITEMS__", json.dumps(items, ensure_ascii=False))
                 .replace("__HINTS__", json.dumps(class_hints(), ensure_ascii=False))
                 .replace("__NAME__", name).replace("__PREFIX__", str(prefix) + "/"))

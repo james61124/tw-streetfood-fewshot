@@ -1,0 +1,73 @@
+{
+  "note": "Preliminary. Unknown images are unscreened Bing downloads, not the frozen unknown_A split. Threshold accepts 95% of known val. Higher MSP and Energy mean more like a known class.",
+  "device": "cpu",
+  "summary": {
+    "yutouqiu": {
+      "msp": {
+        "n_known": 200,
+        "n_unknown": 24,
+        "known_mean": 0.8827872276306152,
+        "known_median": 0.9592255353927612,
+        "unknown_mean": 0.6225206851959229,
+        "unknown_median": 0.614687979221344,
+        "auroc": 0.836875,
+        "threshold_95_known": 0.5295003771781921,
+        "unknown_accepted": 0.625
+      },
+      "energy": {
+        "n_known": 200,
+        "n_unknown": 24,
+        "known_mean": 6.810588359832764,
+        "known_median": 6.7559967041015625,
+        "unknown_mean": 4.08003568649292,
+        "unknown_median": 3.6724166870117188,
+        "auroc": 0.8966666666666666,
+        "threshold_95_known": 3.9994428873062136,
+        "unknown_accepted": 0.4166666666666667
+      },
+      "pred_counts": {
+        "jipai": 2,
+        "diguaqiu": 8,
+        "zhimaqiu": 3,
+        "bawan": 5,
+        "wagui": 1,
+        "jiroufan": 1,
+        "choudoufu": 4
+      }
+    },
+    "zhupai": {
+      "msp": {
+        "n_known": 200,
+        "n_unknown": 30,
+        "known_mean": 0.8827872276306152,
+        "known_median": 0.9592255353927612,
+        "unknown_mean": 0.5128217339515686,
+        "unknown_median": 0.42748239636421204,
+        "auroc": 0.877,
+        "threshold_95_known": 0.5295003771781921,
+        "unknown_accepted": 0.36666666666666664
+      },
+      "energy": {
+        "n_known": 200,
+        "n_unknown": 30,
+        "known_mean": 6.810588359832764,
+        "known_median": 6.7559967041015625,
+        "unknown_mean": 4.011692047119141,
+        "unknown_median": 3.049013137817383,
+        "auroc": 0.8653333333333333,
+        "threshold_95_known": 3.9994428873062136,
+        "unknown_accepted": 0.3333333333333333
+      },
+      "pred_counts": {
+        "jipai": 17,
+        "yansuji": 4,
+        "zhimaqiu": 1,
+        "wagui": 1,
+        "luroufan": 2,
+        "oajian": 4,
+        "choudoufu": 1
+      }
+    }
+  },
+  "skipped": []
+}

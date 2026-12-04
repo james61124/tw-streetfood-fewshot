@@ -1,0 +1,55 @@
+{
+  "exp": "rq2_msp",
+  "method": "msp",
+  "note": "Final evaluation: thresholds frozen from rq2_tune_* (95% of known val accepted) and applied unchanged to known test vs unknown_B. FPR@95%TPR uses the 95% point of known test itself. Rejected known images count as wrong in known_acc_at_threshold.",
+  "device": "cpu",
+  "known_split": "test",
+  "unknown_split": "unknown_B",
+  "classifier": "resnet50_full",
+  "n_known_test": 500,
+  "n_unknown_B": 125,
+  "auroc": 0.827088,
+  "fpr_at_95_tpr": 0.792,
+  "threshold_frozen": 0.5295003771781921,
+  "known_accepted": 0.926,
+  "unknown_accepted": 0.704,
+  "closed_set_acc": 0.918,
+  "known_acc_at_threshold": 0.876,
+  "known_mean": 0.8854619264602661,
+  "unknown_mean": 0.6657026410102844,
+  "unknown_accepted_per_class": {
+    "tianbula": {
+      "n": 59,
+      "accepted": 0.5932203389830508
+    },
+    "zhuxuegao": {
+      "n": 66,
+      "accepted": 0.803030303030303
+    }
+  },
+  "pred_counts_unknown": {
+    "tianbula": {
+      "jipai": 13,
+      "yansuji": 12,
+      "diguaqiu": 3,
+      "zhimaqiu": 2,
+      "bawan": 15,
+      "wagui": 4,
+      "luroufan": 2,
+      "jiroufan": 3,
+      "oajian": 1,
+      "choudoufu": 4
+    },
+    "zhuxuegao": {
+      "jipai": 41,
+      "yansuji": 12,
+      "luroufan": 1,
+      "oajian": 2,
+      "choudoufu": 10
+    }
+  },
+  "tuning": {
+    "auroc": 0.7265625,
+    "fpr_at_95_tpr": 0.734375
+  }
+}
