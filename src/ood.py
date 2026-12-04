@@ -1,23 +1,30 @@
 """RQ2 open-set rejection scores.
 
-    python src/ood.py            # tuning: known val vs unknown_A -> results/rq2_tune_*.json
-    python src/ood.py --final    # once: known test vs unknown_B  -> results/rq2_*.json
+    python src/ood.py                                   # tuning: known val vs unknown_A -> results/rq2_tune_*.json
+    python src/ood.py --final                           # once: known test vs unknown_B  -> results/rq2_*.json
+    python src/ood.py --final --scores knn_resnet,knn_clip   # final for some scores only
 
-Tuning fits, for each score, the threshold that accepts 95% of known val. --final reads those
-frozen thresholds from results/rq2_tune_*.json and applies them unchanged to test + unknown_B.
---final refuses to run when unknown_B is empty or rq2_*.json already exist (use --force to redo).
+Tuning fits, for each score, the threshold that accepts 95% of known val (and k for the KNN scores).
+--final reads those frozen values from results/rq2_tune_*.json and applies them unchanged to
+test + unknown_B. It refuses to run when unknown_B is empty or when a requested rq2_<score>.json
+already exists (use --force to redo).
 
-MSP = max softmax. Energy = logsumexp(logits). Higher means more like a known class.
-CLIP max = max cosine to the 10 known class prompts.
-MCM = max softmax(cosine / T), T = 1. A few other T are recorded on the tuning set, not used.
-Known-class accuracy at the threshold counts rejected known images as wrong. It uses the
-handoff ResNet-50 prediction for MSP / Energy and the CLIP zero-shot prediction for CLIP max / MCM.
+Planned scores (PLAN.md), higher = more like a known class:
+    MSP = max softmax. Energy = logsumexp(logits).
+    CLIP max = max cosine to the 10 known class prompts. MCM = max softmax(cosine / T), T = 1.
+Added after the first final run (chosen on the tuning set only; Sun et al. 2022 deep KNN):
+    knn_resnet = cosine similarity to the k-th nearest training image, handoff ResNet-50 avgpool features
+    knn_clip   = the same with CLIP ViT-B/32 image features
+    Reference set = the handoff model's training images (fewshot_kall_s0, 81 per class).
+Known-class accuracy at the threshold counts rejected known images as wrong. It uses the handoff
+ResNet-50 prediction for MSP / Energy / both KNN scores and CLIP zero-shot for CLIP max / MCM.
 """
 from __future__ import annotations
 
 import argparse
 import csv
 import json
+import math
 import sys
 from pathlib import Path
 
@@ -38,10 +45,18 @@ TUNE_NOTE = ("Tuning set only: threshold fit so 95% of known val is accepted. "
 FINAL_NOTE = ("Final evaluation: thresholds frozen from rq2_tune_* (95% of known val accepted) "
               "and applied unchanged to known test vs unknown_B. FPR@95%TPR uses the 95% point of "
               "known test itself. Rejected known images count as wrong in known_acc_at_threshold.")
+KNN_NOTE = ("Added after the first final run of the four planned scores. k and the threshold were "
+            "chosen on known val + unknown_A only; test + unknown_B were scored once with them frozen.")
 T_GRID = (0.5, 1.0, 2.0, 5.0, 10.0)
-SCORES = ("msp", "energy", "clipmax", "mcm")
+K_GRID = (1, 5, 10, 20, 50)
+BASE_SCORES = ("msp", "energy", "clipmax", "mcm")
+KNN_SCORES = ("knn_resnet", "knn_clip")
+SCORES = BASE_SCORES + KNN_SCORES
+CLASSIFIER = {"msp": "pred_resnet", "energy": "pred_resnet", "clipmax": "pred_clip", "mcm": "pred_clip",
+              "knn_resnet": "pred_resnet", "knn_clip": "pred_resnet"}
 PROMPT = "A photo of {en}, a Taiwanese street food."
 HANDOFF = ROOT / "outputs" / "resnet50_full"
+REF_SPLIT = ("train", "all", 0)  # what the handoff model was trained on
 
 
 def msp_energy(logits: torch.Tensor):
@@ -80,19 +95,35 @@ def softmax_max(sims: np.ndarray, temperature: float) -> np.ndarray:
     return prob.max(axis=1)
 
 
-def batched_logits(model, paths: list[str], device, batch_size: int) -> torch.Tensor:
+def l2norm(x: np.ndarray) -> np.ndarray:
+    return x / np.linalg.norm(x, axis=1, keepdims=True)
+
+
+def top_sims(feats: np.ndarray, ref: np.ndarray) -> np.ndarray:
+    """(N, max(K_GRID)) cosine similarities to the nearest reference images, best first."""
+    sims = l2norm(feats) @ l2norm(ref).T
+    return -np.sort(-sims, axis=1)[:, :max(K_GRID)]
+
+
+def batched_forward(model, paths: list[str], device, batch_size: int):
+    """(logits, avgpool features) for paths, in order."""
     transform = eval_transform()
     root = data_root()
+    pooled = []
+    hook = model.avgpool.register_forward_hook(lambda m, i, o: pooled.append(o.flatten(1).float().cpu()))
     outs = []
-    for i in range(0, len(paths), batch_size):
-        batch = []
-        for rel in paths[i:i + batch_size]:
-            with Image.open(root / rel) as im:
-                batch.append(transform(im.convert("RGB")))
-        xb = torch.stack(batch).to(device)
-        with torch.no_grad():
-            outs.append(model(xb).float().cpu())
-    return torch.cat(outs, 0)
+    try:
+        for i in range(0, len(paths), batch_size):
+            batch = []
+            for rel in paths[i:i + batch_size]:
+                with Image.open(root / rel) as im:
+                    batch.append(transform(im.convert("RGB")))
+            xb = torch.stack(batch).to(device)
+            with torch.no_grad():
+                outs.append(model(xb).float().cpu())
+    finally:
+        hook.remove()
+    return torch.cat(outs, 0), torch.cat(pooled, 0).numpy()
 
 
 def check_handoff(logits: torch.Tensor, split: str, paths: list[str]):
@@ -107,25 +138,41 @@ def check_handoff(logits: torch.Tensor, split: str, paths: list[str]):
         raise SystemExit(f"{split} logits do not match handoff logits.npy (max abs {gap:.3f})")
 
 
-def score_split(model, text: np.ndarray, paths: list[str], device) -> dict[str, np.ndarray]:
-    """All four scores plus the ResNet and CLIP zero-shot predictions, rows in the order of paths."""
-    logits = batched_logits(model, paths, device, batch_size=16)
-    msp, energy = (x.numpy() for x in msp_energy(logits))
-    sims = encode_images(paths) @ text.T
-    return {
-        "logits": logits,
-        "sims": sims,
-        "msp": msp,
-        "energy": energy,
-        "clipmax": sims.max(axis=1),
-        "mcm": softmax_max(sims, 1.0),
-        "pred_resnet": logits.argmax(1).numpy(),
-        "pred_clip": sims.argmax(1),
-    }
+class Scorer:
+    """Handoff ResNet-50, CLIP prompts and the KNN reference features, loaded once."""
 
+    def __init__(self, device):
+        self.device = device
+        self.model = load_resnet(str(HANDOFF / "model.pt"))
+        self.text = encode_texts([PROMPT.format(en=c["en"]) for c in classes()["known"].values()])
+        split, k, seed = REF_SPLIT
+        ref_paths, _ = split_table(split, k, seed)
+        _, self.ref_resnet = batched_forward(self.model, ref_paths, device, batch_size=16)
+        self.ref_clip = encode_images(ref_paths)
+        self.n_ref = len(ref_paths)
 
-def class_prompts() -> np.ndarray:
-    return encode_texts([PROMPT.format(en=c["en"]) for c in classes()["known"].values()])
+    def score(self, paths: list[str], k: dict[str, int] | None = None) -> dict:
+        """All scores plus the ResNet and CLIP zero-shot predictions, rows in the order of paths.
+        k: KNN neighbour count per KNN score; None leaves the KNN scores out until k is chosen."""
+        logits, feats = batched_forward(self.model, paths, self.device, batch_size=16)
+        msp, energy = (x.numpy() for x in msp_energy(logits))
+        clip_feats = encode_images(paths)
+        sims = clip_feats @ self.text.T
+        s = {
+            "logits": logits,
+            "sims": sims,
+            "msp": msp,
+            "energy": energy,
+            "clipmax": sims.max(axis=1),
+            "mcm": softmax_max(sims, 1.0),
+            "pred_resnet": logits.argmax(1).numpy(),
+            "pred_clip": sims.argmax(1),
+            "top_knn_resnet": top_sims(feats, self.ref_resnet),
+            "top_knn_clip": top_sims(clip_feats, self.ref_clip),
+        }
+        for name, kk in (k or {}).items():
+            s[name] = s[f"top_{name}"][:, kk - 1]
+        return s
 
 
 def pred_counts(labels: list[str], pred: np.ndarray, names: list[str]) -> dict:
@@ -143,7 +190,7 @@ def score_rows(split: str, paths: list[str], labels: list[str], s: dict, names: 
         "path": path,
         "pred": names[int(s["pred_resnet"][i])],
         "pred_clip": names[int(s["pred_clip"][i])],
-        **{k: float(s[k][i]) for k in SCORES},
+        **{k: float(s[k][i]) for k in SCORES if k in s},
     } for i, path in enumerate(paths)]
 
 
@@ -190,7 +237,7 @@ def final_metrics(known: np.ndarray, unknown: np.ndarray, thr: float,
 def write_result(path: Path, payload: dict):
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8")
-    print(f"{payload['method']:8s}  AUROC={payload['auroc']:.3f}  FPR@95%TPR={payload['fpr_at_95_tpr']:.1%}"
+    print(f"{payload['method']:10s}  AUROC={payload['auroc']:.3f}  FPR@95%TPR={payload['fpr_at_95_tpr']:.1%}"
           + (f"  unknown accepted={payload['unknown_accepted']:.1%}"
              f"  known acc@thr={payload['known_acc_at_threshold']:.1%}" if "unknown_accepted" in payload else ""))
 
@@ -206,7 +253,8 @@ def save_figures(scores: dict[str, tuple[np.ndarray, np.ndarray]], thresholds: d
     fig, ax = plt.subplots(figsize=(6.2, 5.2))
     for name, (known, unknown) in scores.items():
         fpr, tpr = roc_points(known, unknown)
-        ax.plot(fpr, tpr, lw=2, label=f"{name}  {auroc(known, unknown):.3f}")
+        ax.plot(fpr, tpr, lw=2, ls="--" if name in KNN_SCORES else "-",
+                label=f"{name}  {auroc(known, unknown):.3f}")
     ax.plot([0, 1], [0, 1], color="0.7", lw=1)
     ax.set_xlabel("FPR (unknown accepted)")
     ax.set_ylabel(f"TPR ({known_name} accepted)")
@@ -218,7 +266,9 @@ def save_figures(scores: dict[str, tuple[np.ndarray, np.ndarray]], thresholds: d
     fig.savefig(fig_dir / f"roc_{tag}.png", dpi=150)
     plt.close(fig)
 
-    fig, axes = plt.subplots(2, 2, figsize=(8.5, 6.5))
+    ncols = 3
+    nrows = math.ceil(len(scores) / ncols)
+    fig, axes = plt.subplots(nrows, ncols, figsize=(4.0 * ncols, 3.2 * nrows))
     for ax, (name, (known, unknown)) in zip(axes.ravel(), scores.items()):
         lo = min(known.min(), unknown.min())
         hi = max(known.max(), unknown.max())
@@ -228,6 +278,8 @@ def save_figures(scores: dict[str, tuple[np.ndarray, np.ndarray]], thresholds: d
         ax.axvline(thresholds[name], color="k", lw=1, ls="--")
         ax.set_title(name)
         ax.legend(frameon=False, fontsize=8)
+    for ax in axes.ravel()[len(scores):]:
+        ax.axis("off")
     fig.suptitle(f"{title} scores (dashed line accepts 95% of known val)")
     fig.tight_layout()
     fig.savefig(fig_dir / f"hist_{tag}.png", dpi=150)
@@ -262,11 +314,20 @@ def run_tune(device):
     unk_labels = [Path(p).parts[1] for p in unk_paths]
     print(f"device {device}  val {len(val_paths)}  unknown_A {len(unk_paths)}", flush=True)
 
-    model = load_resnet(str(HANDOFF / "model.pt"))
-    text = class_prompts()
-    val = score_split(model, text, val_paths, device)
-    unk = score_split(model, text, unk_paths, device)
+    scorer = Scorer(device)
+    val = scorer.score(val_paths)
+    unk = scorer.score(unk_paths)
     check_handoff(val["logits"], "val", val_paths)
+
+    # pick k per KNN score by tuning-set AUROC (ties -> smaller k)
+    k_search, chosen_k = {}, {}
+    for name in KNN_SCORES:
+        k_search[name] = [{"k": k, **tune_metrics(val[f"top_{name}"][:, k - 1], unk[f"top_{name}"][:, k - 1])}
+                          for k in K_GRID]
+        best = max(k_search[name], key=lambda r: (r["auroc"], -r["k"]))
+        chosen_k[name] = best["k"]
+        val[name] = val[f"top_{name}"][:, best["k"] - 1]
+        unk[name] = unk[f"top_{name}"][:, best["k"] - 1]
 
     t_search = [{"T": t, **tune_metrics(softmax_max(val["sims"], t), softmax_max(unk["sims"], t))}
                 for t in T_GRID]
@@ -282,6 +343,11 @@ def run_tune(device):
         "mcm": {"T": 1.0, "t_search_on_val_and_unknown_A": t_search,
                 "note_T": "Reported MCM uses T=1. t_search is not applied to test."},
     }
+    for name in KNN_SCORES:
+        extras[name] = {"k": chosen_k[name], "k_search_on_val_and_unknown_A": k_search[name],
+                        "reference": f"fewshot_kall_s0 ({scorer.n_ref} train images)",
+                        "features": "ResNet-50 avgpool (2048-d)" if name == "knn_resnet" else "CLIP ViT-B/32 image (512-d)",
+                        "note_knn": KNN_NOTE}
     pairs = {k: (val[k], unk[k]) for k in SCORES}
     for name, (known, unknown) in pairs.items():
         payload = {"exp": f"rq2_tune_{name}", "method": name, "note": TUNE_NOTE, "device": str(device),
@@ -289,12 +355,14 @@ def run_tune(device):
         write_result(results_dir() / f"rq2_tune_{name}.json", payload)
     save_figures(pairs, {k: threshold_95(v[0]) for k, v in pairs.items()}, rows,
                  ROOT / "figures" / "rq2", "unkA", "val", "unknown_A", "Tuning set")
+    print("chosen k", chosen_k)
     print("pred counts unknown_A", json.dumps(counts, ensure_ascii=False))
 
 
-def run_final(device, known_split="test", unknown_split="unknown_B", results=None,
+def run_final(device, which=SCORES, known_split="test", unknown_split="unknown_B", results=None,
               out_csv=None, fig_dir=None, force=False):
-    """Score known_split vs unknown_split with the frozen tuning thresholds.
+    """Score known_split vs unknown_split with the frozen tuning thresholds and k.
+    Writes rq2_<score>.json only for the scores in `which`; the CSV and figures show every score.
     The split arguments exist only so the code can be checked on val + unknown_A without reading test."""
     results = results or results_dir()
     out_csv = out_csv or ROOT / "outputs" / "rq2" / "scores_test_unkB.csv"
@@ -308,8 +376,9 @@ def run_final(device, known_split="test", unknown_split="unknown_B", results=Non
             raise SystemExit(f"missing {path.name}: run `python src/ood.py` (tuning) first")
         tune[k] = json.loads(path.read_text(encoding="utf-8"))
     thresholds = {k: float(tune[k]["threshold_95_known"]) for k in SCORES}
+    chosen_k = {k: int(tune[k]["k"]) for k in KNN_SCORES}
 
-    done = [k for k in SCORES if (results / f"rq2_{k}.json").exists()]
+    done = [k for k in which if (results / f"rq2_{k}.json").exists()]
     if done and not force:
         raise SystemExit(f"rq2_{done[0]}.json already exists: the final split is evaluated once. "
                          "Pass --force only if you really mean to redo it.")
@@ -321,21 +390,20 @@ def run_final(device, known_split="test", unknown_split="unknown_B", results=Non
     known_labels = [Path(p).parts[1] for p in known_paths]
     unk_labels = [Path(p).parts[1] for p in unk_paths]
     truth = np.array(known_idx)
-    print(f"device {device}  {known_split} {len(known_paths)}  {unknown_split} {len(unk_paths)}", flush=True)
+    print(f"device {device}  {known_split} {len(known_paths)}  {unknown_split} {len(unk_paths)}  "
+          f"writing {', '.join(which)}", flush=True)
 
-    model = load_resnet(str(HANDOFF / "model.pt"))
-    text = class_prompts()
-    known = score_split(model, text, known_paths, device)
-    unk = score_split(model, text, unk_paths, device)
+    scorer = Scorer(device)
+    known = scorer.score(known_paths, chosen_k)
+    unk = scorer.score(unk_paths, chosen_k)
     check_handoff(known["logits"], known_split, known_paths)
 
     rows = (score_rows(known_split, known_paths, known_labels, known, names)
             + score_rows(unknown_split, unk_paths, unk_labels, unk, names))
     write_csv(out_csv, rows)
 
-    classifier = {"msp": "pred_resnet", "energy": "pred_resnet", "clipmax": "pred_clip", "mcm": "pred_clip"}
-    for k in SCORES:
-        pred_key = classifier[k]
+    for k in which:
+        pred_key = CLASSIFIER[k]
         per_class = {}
         for lab in dict.fromkeys(unk_labels):
             m = np.array([x == lab for x in unk_labels])
@@ -353,6 +421,9 @@ def run_final(device, known_split="test", unknown_split="unknown_B", results=Non
             payload["prompt"] = PROMPT
         if k == "mcm":
             payload["T"] = 1.0
+        if k in KNN_SCORES:
+            payload.update({"k": chosen_k[k], "reference": tune[k]["reference"],
+                            "features": tune[k]["features"], "note_knn": KNN_NOTE})
         write_result(results / f"rq2_{k}.json", payload)
     pairs = {k: (known[k], unk[k]) for k in SCORES}
     save_figures(pairs, thresholds, rows, fig_dir, "unkB", known_split, unknown_split, "Final")
@@ -361,11 +432,17 @@ def run_final(device, known_split="test", unknown_split="unknown_B", results=Non
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--final", action="store_true", help="evaluate known test vs unknown_B with frozen thresholds")
+    ap.add_argument("--scores", default=",".join(SCORES),
+                    help=f"with --final: comma list of scores to write (default: all of {','.join(SCORES)})")
     ap.add_argument("--force", action="store_true", help="with --final: overwrite existing rq2_*.json")
     a = ap.parse_args()
     device = get_device()
     if a.final:
-        run_final(device, force=a.force)
+        which = tuple(s.strip() for s in a.scores.split(",") if s.strip())
+        unknown = [s for s in which if s not in SCORES]
+        if unknown:
+            raise SystemExit(f"unknown score(s): {unknown}; choose from {SCORES}")
+        run_final(device, which=which, force=a.force)
     else:
         run_tune(device)
 
