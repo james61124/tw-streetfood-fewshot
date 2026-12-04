@@ -74,9 +74,9 @@ unknown_B:
     zh: 豬血糕
     en: pig blood cake
     looks_like: null
-    queries: []  # pig blood cake 抓到的是活豬，關鍵字待換
+    queries: []  # Bing 對爬蟲只回傳無關圖片，改由 yh167 手動從 Bing / Google 圖片搜尋存圖（2026-12-03）
   tianbula:
     zh: 甜不辣
     en: tempura fish cake (tianbula)
     looks_like: yansuji
-    queries: []  # 甜不辣抓到的是新聞照片，關鍵字待換
+    queries: []  # Bing 對爬蟲只回傳無關圖片，改由 yh167 手動從 Bing / Google 圖片搜尋存圖（2026-12-03）
