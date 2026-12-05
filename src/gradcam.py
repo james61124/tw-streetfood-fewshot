@@ -38,15 +38,13 @@ SIZE = 224
 
 
 def view(path):
-    """The exact 224x224 crop the model sees (Resize 256 + CenterCrop 224), as float RGB in [0, 1]."""
+    """The exact 224x224 crop the model sees (eval_transform without ToTensor/Normalize), float RGB in [0, 1]."""
+    tf = eval_transform().transforms[:2]  # Resize(256) + CenterCrop(224), identical to the model input
     with Image.open(data_root() / path) as im:
         im = im.convert("RGB")
-        w, h = im.size
-        s = 256 / min(w, h)
-        im = im.resize((round(w * s), round(h * s)), Image.BICUBIC)
-        w, h = im.size
-        l, t = (w - SIZE) // 2, (h - SIZE) // 2
-        return np.asarray(im.crop((l, t, l + SIZE, t + SIZE)), dtype=np.float32) / 255
+        for t in tf:
+            im = t(im)
+        return np.asarray(im, dtype=np.float32) / 255
 
 
 def select():

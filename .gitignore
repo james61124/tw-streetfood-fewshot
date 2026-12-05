@@ -10,3 +10,4 @@ cache/
 review/
 !outputs/*/logits.npy
 outputs/rq3/cams.npz
+outputs/rq3/masks.npz
