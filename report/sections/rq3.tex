@@ -1,0 +1,92 @@
+% RQ3 (shortcut analysis) and robustness. Owner: Chun-Pei Chen (cc323).
+% Needs: graphicx, booktabs. Figure paths are relative to report/ (the main .tex lives there).
+% Every number below comes from results/rq3_*.json, results/blur_*.json and labels/gradcam_cc323.csv.
+
+\section{RQ3: What Does the Model Look At?}
+\label{sec:rq3}
+
+All RQ3 analyses use the frozen handoff ResNet-50 (fine-tuned on the balanced \texttt{all} split, seed 0;
+test accuracy 0.918) on the 500 known test images.
+We ask whether its errors come from genuinely confusable foods or from \emph{shortcuts}:
+cues in the background, container or packaging that happen to correlate with a class.
+
+\paragraph{Where the errors are.}
+The model makes 41 errors (Fig.~\ref{fig:rq3-confusion}).
+Only 15 of them (37\%) fall inside the four look-alike pairs we designed into the dataset:
+cutlet$\leftrightarrow$popcorn chicken (4 and 3) and ba-wan$\leftrightarrow$wa-gui (3 and 4),
+while sweet potato ball$\leftrightarrow$sesame ball (1 error) and the two rice dishes (0 errors) are almost always separated.
+The class with the most errors, stinky tofu (accuracy 0.80), is not part of a pair:
+its 10 errors are spread over popcorn chicken (4), cutlet (3), oyster omelette (2) and braised pork rice (1),
+i.e.\ other golden, deep-fried or sauce-covered dishes.
+Ba-wan is also confused with oyster omelette (4), the other dish served under a red sauce.
+Visual similarity in colour, frying texture and sauce therefore matters more than the pairs we chose by name.
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=0.48\linewidth]{../figures/rq3/confusion_test.pdf}\hfill
+  \includegraphics[width=0.49\linewidth]{../figures/rq3/gradcam_examples.pdf}
+  \caption{Left: confusion matrix of the handoff ResNet-50 on the known test set (counts; red boxes mark the designed
+  look-alike pairs). Right: Grad-CAM (predicted class, \texttt{layer4}) for typical errors, labelled true\,$\rightarrow$\,predicted.
+  The heat is on the food in almost every case. The popcorn-chicken image (top, second) is a packaged-product photo
+  that should have been removed during screening (Sec.~\ref{sec:rq3-limits}).}
+  \label{fig:rq3-confusion}
+\end{figure}
+
+\paragraph{Grad-CAM.}
+We computed Grad-CAM for the predicted class on all 41 misclassified test images and on 4 randomly chosen correct
+images per class (81 images). One annotator (cc323) coded each heat map as attending to the \emph{food},
+the \emph{background} (plate, bowl, bag, table, text, hands) or \emph{both}.
+The model attends to the food in 35/40 correct (88\%) and 38/41 wrong (93\%) cases; only 3 heat maps in total are
+coded as background.
+To make this check less dependent on a single annotator, we also measured the share of Grad-CAM mass that falls
+inside the foreground mask from Sec.~\ref{sec:rq3-mask}: 0.62 for correct and 0.65 for wrong predictions,
+against a food area of 0.46 of the image, so the model concentrates on the food well above chance.
+The automatic measure agrees with the manual codes (mean share 0.66 for maps coded \emph{food}, 0.46 for \emph{both},
+0.38 for \emph{background}).
+Errors are thus not explained by the model looking away from the food: it looks at the food and still confuses it.
+
+\paragraph{Background masking.}
+\label{sec:rq3-mask}
+We segmented every test image with \texttt{rembg} (U$^2$-Net) on the exact $224{\times}224$ crop the model sees and
+filled either the background or the foreground with grey (Fig.~\ref{fig:rq3-mask}, left).
+With only the food visible, accuracy drops from 0.918 to 0.802; with only the background visible it is still 0.394,
+four times chance (0.10).
+The background-only accuracy is very uneven across classes: braised pork rice falls to 0.10, but chicken cutlet
+stays at \textbf{0.90}.
+Inspecting all 50 cutlet background-only images, about 18 clearly show the white night-market paper bag, often with
+the brand name of a cutlet chain, or the wire rack it is fried on; these contexts are rare in other classes.
+This is a genuine shortcut: the model can recognize a cutlet from its bag.
+Wa-gui is the other class with a high background-only accuracy (0.54), consistent with its distinctive steaming bowl,
+but \texttt{rembg} usually keeps the bowl as foreground, so our masks cannot separate the dish from its container.
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=0.46\linewidth]{../figures/rq3/mask_acc.pdf}\hfill
+  \includegraphics[width=0.50\linewidth]{../figures/rq3/blur_curve.pdf}
+  \caption{Left: test accuracy of the handoff ResNet-50 when only the food or only the background is kept
+  (the rest filled with grey). Right: accuracy under horizontal motion blur for the fine-tuned ResNet-50 and CLIP
+  zero-shot (prompt ``A photo of \{name\}, a Taiwanese street food.'').}
+  \label{fig:rq3-mask}
+\end{figure}
+
+\paragraph{Limitations.}
+\label{sec:rq3-limits}
+In a spot check of 30 random masks, 5 (17\%) failed badly (food removed or a person kept) and 2 more were partial,
+just below our 20\% threshold for dropping the experiment. Failed masks inflate the background-only accuracy
+because food leaks into the ``background'' version (we see this in about 5 of the 50 cutlet images), and the grey
+silhouette itself reveals the outline of a large flat cutlet. The masking numbers should therefore be read as
+indicative, not exact. All manual coding was done by one person. Finally, Grad-CAM revealed one test image of
+popcorn chicken that is a packaged-product photo and should have been excluded by our screening rules; we keep the
+frozen test set unchanged and report it here.
+
+\section{Robustness to Motion Blur}
+\label{sec:blur}
+
+Street-food photos are often taken quickly with a phone. We applied a horizontal motion-blur kernel of
+$L \in \{0, 5, 9, 15, 25\}$ pixels to the $224{\times}224$ test inputs (Fig.~\ref{fig:rq3-mask}, right).
+The fine-tuned ResNet-50 is more accurate on sharp images (0.918 vs.\ 0.718 for CLIP zero-shot) but also more
+fragile: at $L{=}5$ it loses 13 points (0.792) while CLIP loses 7 (0.646). From $L{=}9$ on, the two curves coincide
+(0.57, 0.42 and 0.29 at $L{=}9, 15, 25$), still well above chance. Fine-tuning on a few hundred sharp web photos
+therefore buys accuracy that is lost under mild blur; augmenting training data with blur, or relying more on
+pretrained features, would be natural fixes. (The CLIP accuracy here, 0.718, is computed on our 224 centre crop and
+differs slightly from CLIP with its own preprocessing.)
