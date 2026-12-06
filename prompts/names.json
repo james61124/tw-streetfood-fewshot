@@ -1,0 +1,52 @@
+{
+  "jipai": {
+    "en": "Taiwanese fried chicken cutlet",
+    "zh": "雞排",
+    "romanized": "ji pai"
+  },
+  "yansuji": {
+    "en": "Taiwanese popcorn chicken",
+    "zh": "鹽酥雞",
+    "romanized": "yan su ji"
+  },
+  "diguaqiu": {
+    "en": "sweet potato balls",
+    "zh": "地瓜球",
+    "romanized": "di gua qiu"
+  },
+  "zhimaqiu": {
+    "en": "sesame balls",
+    "zh": "芝麻球",
+    "romanized": "zhi ma qiu"
+  },
+  "bawan": {
+    "en": "ba-wan meatball dumpling",
+    "zh": "肉圓",
+    "romanized": "rou yuan"
+  },
+  "wagui": {
+    "en": "wa-gui savory rice pudding",
+    "zh": "碗粿",
+    "romanized": "wan guo"
+  },
+  "luroufan": {
+    "en": "braised pork rice",
+    "zh": "滷肉飯",
+    "romanized": "lu rou fan"
+  },
+  "jiroufan": {
+    "en": "Chiayi turkey rice",
+    "zh": "雞肉飯",
+    "romanized": "ji rou fan"
+  },
+  "oajian": {
+    "en": "oyster omelette",
+    "zh": "蚵仔煎",
+    "romanized": "o a jian"
+  },
+  "choudoufu": {
+    "en": "stinky tofu",
+    "zh": "臭豆腐",
+    "romanized": "chou dou fu"
+  }
+}

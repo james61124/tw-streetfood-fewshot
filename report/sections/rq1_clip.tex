@@ -1,0 +1,20 @@
+% Include from report/main.tex with graphicx loaded.
+\subsection{RQ1: CLIP with text prompts and few-shot supervision}
+We evaluated two ways to recognize ten Taiwanese street foods with frozen CLIP ViT-B/32 features. In the zero-shot setting, we assigned each photograph to the class whose text embedding had the highest cosine similarity to its image embedding. We compared English, romanized, and Chinese dish names in the same English prompt template. On the 200 validation images these variants reached 70.5\%, 13.5\%, and 9.0\% accuracy, respectively. We therefore used the English dish names in both final prompt conditions. The second condition appended one fixed description per dish, covering visible details such as portion shape, coating, and serving style. Validation accuracy reached 72.0\% with descriptions. Both conditions used the team's shared image encoder and preprocessing.
+
+On the 500 held-out photographs, English names alone classified 370 correctly (74.0\%). Adding descriptions classified 383 correctly (76.6\%). The net gain of 13 images masks considerable movement in both directions: descriptions corrected 59 predictions and introduced 46 errors. Figure~\ref{fig:clip-class} shows that the largest gain was for ba-wan, from 24 to 46 correct out of 50, followed by popcorn chicken, from 36 to 49. The corresponding descriptions identify a translucent dumpling skin and small irregular pieces of fried chicken. Other classes lost accuracy, including braised pork rice (34 to 23 correct) and sesame balls (43 to 34). The results support a class-dependent benefit. Since each description changed several words together, the comparison cannot establish which individual cue affected a prediction.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\linewidth]{../figures/rq1_clip/accuracy.pdf}
+\caption{Test accuracy by dish, with 50 photographs per class.}
+\label{fig:clip-class}
+\end{figure}
+
+We also fitted a logistic regression classifier to the frozen image embeddings. For each training subset we selected the regularization parameter on the validation split from $C\in\{0.01,0.1,1,10,100\}$, choosing the smaller value in a tie. We refitted on the same training subset and evaluated on the common test set. With 5, 10, 20, 50, and 81 labeled photographs per class, mean test accuracy across three subset seeds was $84.5\pm2.0$, $88.1\pm1.3$, $91.8\pm0.4$, $93.3\pm0.4$, and $95.1\pm0.3$ percent, respectively (mean $\pm$ sample standard deviation). Even five examples per class put the probe 7.9 percentage points above the stronger zero-shot condition on average. The largest gain came early: increasing from five to twenty examples added 7.3 points, while increasing from twenty to eighty-one added 3.3 points.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\linewidth]{../figures/rq1_clip/examples.jpg}
+\caption{Paired test predictions before and after adding descriptions. The first three examples became correct and the last two became incorrect. Each title gives the true dish and the two predictions in order.}
+\end{figure}
