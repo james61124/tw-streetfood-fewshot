@@ -136,7 +136,9 @@ def main():
     torch.manual_seed(a.seed)
     np.random.seed(a.seed)
     dev = get_device()
-    amp = dev.type == "cuda"
+    # AMP only pays off with tensor cores; on GTX 16xx (no tensor cores) fp16 is ~3.5x SLOWER than fp32
+    amp = dev.type == "cuda" and torch.cuda.get_device_capability()[0] >= 7 and "GTX 16" not in torch.cuda.get_device_name()
+    torch.backends.cudnn.benchmark = dev.type == "cuda"
     pin = dev.type == "cuda"
 
     t_load = time.time()
