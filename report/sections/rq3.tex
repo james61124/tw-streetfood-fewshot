@@ -52,7 +52,7 @@ With only the food visible, accuracy drops from 0.918 to 0.802 (95\% Wilson inte
 with only the background visible it is still 0.394 (0.35--0.44), four times chance (0.10).
 The background-only accuracy is very uneven across classes: braised pork rice falls to 0.10, but chicken cutlet
 stays at \textbf{0.90} (0.79--0.96, $n{=}50$).
-Inspecting all 50 cutlet background-only images, about 18 clearly show the white night-market paper bag, often with
+Inspecting all 50 cutlet background-only images, 28 (56\%) show the white night-market paper bag, often with
 the brand name of a cutlet chain, or the wire rack it is fried on; these contexts are rare in other classes.
 This is a genuine shortcut: the model can recognize a cutlet from its bag.
 Wa-gui is the other class with a high background-only accuracy (0.54), consistent with its distinctive steaming bowl,
@@ -69,9 +69,9 @@ but \texttt{rembg} usually keeps the bowl as foreground, so our masks cannot sep
 \end{figure}
 
 \paragraph{Limitations.}
-In a spot check of 30 random masks, 5 (17\%) failed badly (food removed or a person kept) and 2 more were partial,
+In a spot check of 30 random masks, 5 (17\%) failed badly (food removed or a person kept),
 just below our 20\% threshold for dropping the experiment. Failed masks inflate the background-only accuracy
-because food leaks into the ``background'' version (we see this in about 5 of the 50 cutlet images), and the grey
+because food leaks into the ``background'' version (6 of the 50 cutlet images), and the grey
 silhouette itself reveals the outline of a large flat cutlet. The masking numbers should therefore be read as
 indicative, not exact. All manual coding was done by one person. Finally, Grad-CAM revealed one test image of
 popcorn chicken that is a packaged-product photo and should have been excluded by our screening rules; we keep the
