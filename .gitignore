@@ -9,3 +9,4 @@ cache/
 *.log
 review/
 !outputs/*/logits.npy
+logs/

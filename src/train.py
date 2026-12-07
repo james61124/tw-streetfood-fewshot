@@ -29,7 +29,58 @@ from torch.utils.data import DataLoader
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from common import build_resnet, class_names, get_device, load_split, save_result  # noqa: E402
 from common.config import ROOT  # noqa: E402
-from common.data import split_table  # noqa: E402
+from common.data import eval_transform, split_table  # noqa: E402
+from common.config import data_root  # noqa: E402
+from PIL import Image  # noqa: E402
+from torch.utils.data import Dataset, TensorDataset  # noqa: E402
+
+TRAIN_SHORT = 320  # train images are decoded once and kept in RAM at this short side (>= 224 crop)
+
+
+def _decode(path, short=None):
+    with Image.open(data_root() / path) as im:
+        im = im.convert("RGB")
+        if short and min(im.size) > short:
+            r = short / min(im.size)
+            im = im.resize((round(im.width * r), round(im.height * r)), Image.BICUBIC)
+        im.load()
+        return im
+
+
+class RamTrain(Dataset):
+    """Train split decoded once into RAM (pre-shrunk); augmentation runs on the small image."""
+
+    def __init__(self, ds):
+        self.ims = [_decode(p, TRAIN_SHORT) for p in ds.paths]
+        self.labels, self.paths, self.tf = ds.labels, ds.paths, ds.transform
+
+    def __len__(self):
+        return len(self.ims)
+
+    def __getitem__(self, i):
+        return self.tf(self.ims[i]), self.labels[i], self.paths[i]
+
+
+def eval_tensors(split):
+    """Deterministic eval inputs (exact eval_transform), computed once and cached on disk for all runs."""
+    f = ROOT / "cache" / "eval" / f"{split}.pt"
+    paths, labels = split_table(split)
+    if f.exists():
+        d = torch.load(f)
+        if d["paths"] == paths:
+            return d
+    tf = eval_transform()
+    d = {"x": torch.stack([tf(_decode(p)) for p in paths]).half(), "y": torch.tensor(labels), "paths": paths}
+    f.parent.mkdir(parents=True, exist_ok=True)
+    torch.save(d, f)
+    return d
+
+
+def eval_loader(split, bs=64):
+    d = eval_tensors(split)
+    ds = TensorDataset(d["x"], d["y"], torch.arange(len(d["paths"])))
+    ds.paths = d["paths"]
+    return DataLoader(ds, batch_size=bs)
 
 PRESETS = {
     # arch, pretrained, default epochs
@@ -57,8 +108,10 @@ def predict(model, loader, dev, amp):
     model.eval()
     logits, labels, paths = [], [], []
     for x, y, p in loader:
+        if torch.is_tensor(p):  # cached eval tensors carry indices instead of paths
+            p = [loader.dataset.paths[i] for i in p.tolist()]
         with torch.autocast(dev.type, enabled=amp):
-            out = model(x.to(dev, non_blocking=True))
+            out = model(x.to(dev, non_blocking=True).float())
         logits.append(out.float().cpu())
         labels += list(y.tolist() if torch.is_tensor(y) else y)
         paths += list(p)
@@ -73,7 +126,7 @@ def main():
     ap.add_argument("--epochs", type=int, help="default: 30 for resnet50, 100 for baseline")
     ap.add_argument("--min-steps", type=int, default=300)
     ap.add_argument("--bs", type=int, default=32)
-    ap.add_argument("--workers", type=int, default=4)
+    ap.add_argument("--workers", type=int, default=0, help="0 is fastest: images are cached in RAM")
     ap.add_argument("--export", help="also write model.pt / logits.npy / preds.csv to this dir")
     ap.add_argument("--smoke", action="store_true", help="tiny run; writes nothing to results/")
     a = ap.parse_args()
@@ -86,12 +139,12 @@ def main():
     amp = dev.type == "cuda"
     pin = dev.type == "cuda"
 
-    train_ds = load_split("train", k=a.k, seed=a.seed, train_aug=True)
-    val_ds, test_ds = load_split("val"), load_split("test")
+    t_load = time.time()
+    train_ds = RamTrain(load_split("train", k=a.k, seed=a.seed, train_aug=True))
     g = torch.Generator().manual_seed(a.seed)
     train_dl = DataLoader(train_ds, batch_size=a.bs, shuffle=True, num_workers=a.workers, pin_memory=pin,
                           generator=g, persistent_workers=a.workers > 0)
-    eval_dl = lambda ds: DataLoader(ds, batch_size=64, num_workers=a.workers, pin_memory=pin)  # noqa: E731
+    val_dl = eval_loader("val")
 
     steps_per_epoch = math.ceil(len(train_ds) / a.bs)
     epochs = a.epochs or default_epochs
@@ -106,11 +159,8 @@ def main():
         anneal_strategy="cos", div_factor=10, final_div_factor=100)
     scaler = torch.amp.GradScaler(enabled=amp)
     loss_fn = nn.CrossEntropyLoss()
-    print(f"{exp}: {len(train_ds)} train imgs, {epochs} epochs x {steps_per_epoch} steps on {dev}", flush=True)
-
-    # persistent workers: on Windows every new worker re-imports torch (~10 s), so reuse them across epochs
-    val_dl = DataLoader(val_ds, batch_size=64, num_workers=a.workers, pin_memory=pin,
-                        persistent_workers=a.workers > 0)
+    print(f"{exp}: {len(train_ds)} train imgs, {epochs} epochs x {steps_per_epoch} steps on {dev} "
+          f"(data loaded in {time.time() - t_load:.0f}s)", flush=True)
     best = (-1.0, 0, None)
     t0 = time.time()
     for ep in range(1, epochs + 1):
@@ -134,7 +184,7 @@ def main():
               f"{time.time() - t0:.0f}s", flush=True)
 
     model.load_state_dict(best[2])
-    lt, yt, _ = predict(model, eval_dl(test_ds), dev, amp)
+    lt, yt, _ = predict(model, eval_loader("test"), dev, amp)
     test_acc = float((lt.argmax(1) == yt).mean())
     print(f"{exp}: best val {best[0]:.3f} @ ep {best[1]}  ->  test {test_acc:.3f}  ({time.time() - t0:.0f}s)")
     if a.smoke:
@@ -163,7 +213,7 @@ def main():
                 pass
         all_logits, rows = [], []
         for s in splits:
-            lg, yy, pp = predict(model, eval_dl(load_split(s)), dev, amp)
+            lg, yy, pp = predict(model, eval_loader(s), dev, amp)
             prob = torch.softmax(torch.from_numpy(lg), 1).numpy()
             all_logits.append(lg)
             rows += [{"path": p, "split": s, "label": int(y), "pred": int(pr.argmax()), "conf": f"{pr.max():.4f}"}
