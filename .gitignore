@@ -10,3 +10,4 @@ cache/
 review/
 !outputs/*/logits.npy
 logs/
+report/*.pdf

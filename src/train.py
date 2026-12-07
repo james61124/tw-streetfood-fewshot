@@ -153,6 +153,7 @@ def main():
     if not a.smoke:
         epochs = max(epochs, math.ceil(a.min_steps / steps_per_epoch))
     total = epochs * steps_per_epoch
+    eval_every = math.ceil(epochs / 30)
 
     model = build_resnet(arch, pretrained=pretrained).to(dev)
     opt = make_optimizer(model, a.model)
@@ -178,6 +179,8 @@ def main():
             scaler.update()
             sched.step()
             run += loss.item() * len(y)
+        if ep % eval_every and ep != epochs:  # small k = many tiny epochs; validate at most ~30 times per run
+            continue
         lg, yv, _ = predict(model, val_dl, dev, amp)
         acc = float((lg.argmax(1) == yv).mean())
         if acc > best[0]:

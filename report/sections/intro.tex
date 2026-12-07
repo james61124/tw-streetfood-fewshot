@@ -1,0 +1,34 @@
+% Introduction. Owner: Hung-Chun Chiu (hc122). Numbers marked TODO wait for the 30 RQ1 CNN runs.
+\section{Introduction}
+\label{sec:intro}
+
+Food recognition works well on the dishes that dominate public benchmarks such as Food-101~\cite{bossard2014food101},
+UEC-Food256~\cite{kawano2014uec} and Food2K~\cite{min2023food2k}, but most of the world's dishes are long-tail
+categories with few labeled photos online. Taiwanese street food is a clear example: there is no public dataset, and
+many snacks look almost the same. A fried chicken cutlet and popcorn chicken are both golden fried chicken; sweet
+potato balls and sesame balls are both small fried spheres; \emph{ba-wan} and \emph{wa-gui} are both steamed,
+sauce-covered starch dishes. A practitioner who wants to add such a cuisine to a dietary-logging, menu-translation or
+accessibility app must decide how many photos to collect, whether to fine-tune a pretrained CNN or rely on a
+vision--language model such as CLIP~\cite{radford2021clip}, and whether the result can be trusted.
+
+We build a dataset of ten Taiwanese street foods that deliberately contains four look-alike pairs
+(Section~\ref{sec:data}) and use it to answer three linked questions:
+\begin{itemize}
+\item \textbf{RQ1 (data efficiency).} With $k \in \{5, 10, 20, 50, 81\}$ photos per class, how do a CNN trained from
+  scratch, a fine-tuned ImageNet ResNet-50~\cite{he2016resnet}, a linear probe on frozen CLIP features, and CLIP
+  zero-shot with and without appearance descriptions~\cite{menon2023description,pratt2023cupl} compare?
+\item \textbf{RQ2 (open set).} Can these models reject a look-alike dish that is not in their class list, using
+  MSP~\cite{hendrycks2017msp}, energy~\cite{liu2020energy} or MCM~\cite{ming2022mcm} scores?
+\item \textbf{RQ3 (shortcuts).} When the model is right or wrong, does it look at the food or at
+  context such as paper bags and bowls~\cite{geirhos2020shortcut}? We use Grad-CAM~\cite{selvaraju2017gradcam},
+  background masking, and a motion-blur robustness test.
+\end{itemize}
+RQ2 and RQ3 reuse a single frozen ResNet-50 and CLIP, so all three questions are answered on the same splits and
+models.
+
+\textbf{Findings.}
+\todo{One sentence per RQ once RQ1 CNN numbers are in. Draft: (RQ1) a linear probe on frozen CLIP features reaches
+84.5\% with 5 photos per class and 95.1\% with 81, above the fine-tuned ResNet-50 (XX\%); appearance descriptions
+add 2.6 points to CLIP zero-shot (74.0 $\to$ 76.6\%). (RQ2) energy on the ResNet-50 reaches AUROC 0.84 on unseen
+look-alikes. (RQ3) the model mostly looks at the food, but recognizes 90\% of chicken cutlets from the background
+alone, largely from the paper bag.}

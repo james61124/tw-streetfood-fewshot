@@ -1,0 +1,69 @@
+% Final report. Compile from report/:  tectonic main.tex
+% Sections live in report/sections/; figure paths are relative to report/ (../figures/...).
+\documentclass[11pt]{article}
+\usepackage[margin=0.8in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{amsmath}
+\usepackage{newtxtext,newtxmath}
+\usepackage{microtype}
+\usepackage{graphicx,booktabs,tabularx,array}
+\usepackage{enumitem}
+\usepackage{xcolor}
+\usepackage[colorlinks,citecolor=blue!50!black,linkcolor=blue!50!black,urlcolor=blue!50!black]{hyperref}
+\usepackage{titlesec}
+\setlist{itemsep=1pt, topsep=2pt, parsep=0pt, leftmargin=1.2em}
+\setlength{\parskip}{3pt}
+\setlength{\parindent}{0pt}
+\titleformat{\section}{\large\bfseries}{\thesection}{0.6em}{}
+\titleformat{\subsection}{\normalsize\bfseries}{\thesubsection}{0.5em}{}
+\titlespacing*{\section}{0pt}{9pt}{3pt}
+\titlespacing*{\subsection}{0pt}{6pt}{2pt}
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+% Placeholder for sections that are not written yet; renders as a red box so it cannot be missed.
+\newcommand{\todo}[1]{\par\noindent\fcolorbox{red}{red!5}{\parbox{\dimexpr\linewidth-2\fboxsep-2\fboxrule}{\small\textbf{TODO:} #1}}\par}
+% Include a section if its branch is merged, otherwise show a TODO box.
+\newcommand{\maybeinput}[2]{\IfFileExists{sections/#1.tex}{\input{sections/#1}}{\todo{#2}}}
+
+\begin{document}
+\begin{center}
+{\small COMP/ELEC 576 Final Project Report \textbullet\ December 2026}\\[6pt]
+{\LARGE\bfseries How Few Photos Are Enough?}\\[3pt]
+{\large Few-Shot, Open-Set, and Shortcut Analysis for Recognizing\\Visually Confusable Taiwanese Street Foods}\\[8pt]
+\begin{tabular}{cccc}
+Hung-Chun Chiu & Chun-Pei Chen & Liang-Yu Chen & Ya-Chuan Hsu\\
+\small\texttt{hc122} & \small\texttt{cc323} & \small\texttt{lc200} & \small\texttt{yh167}
+\end{tabular}
+\end{center}
+
+\begin{abstract}
+\todo{Abstract (Hung-Chun). Write last, once RQ1 CNN numbers are in: one sentence per RQ with its headline number.}
+\end{abstract}
+
+\input{sections/intro}
+\input{sections/dataset}
+
+\section{Methods}
+\label{sec:method}
+\todo{Method overview (Hung-Chun): the five RQ1 models and training recipe (SGD/AdamW, OneCycle, $\geq$300 steps,
+best epoch on val), CLIP ViT-B/32 preprocessing, the frozen handoff ResNet-50 reused by RQ2/RQ3, and the
+metrics (accuracy, macro-F1, AUROC, FPR@95).}
+
+\section{RQ1: How Many Photos Are Enough?}
+\label{sec:rq1}
+\todo{RQ1 CNN subsection + main figure, accuracy vs.\ $k$ for baseline, ResNet-50 and CLIP probe with the two
+zero-shot lines (Hung-Chun, after the 30 runs finish).}
+\maybeinput{rq1_clip}{RQ1 CLIP subsection (Liang-Yu): merge branch \texttt{liangyu/clip}.}
+
+\maybeinput{rq2}{RQ2 open-set section (Ya-Chuan): \texttt{report/sections/rq2.tex} is not written yet. Figures are
+ready in \texttt{figures/rq2/paper/}.}
+
+\maybeinput{rq3}{RQ3 + motion-blur sections (Chun-Pei): merge branch \texttt{chunpei/rq3} (PR \#3).}
+
+\section{Conclusion}
+\label{sec:conclusion}
+\todo{Conclusion (Hung-Chun): answers to RQ1--3, practical data budget, limitations (single annotator, web photos
+only, possible CLIP pretraining overlap, two unknown classes per set).}
+
+\small
+\input{sections/references}
+\end{document}
