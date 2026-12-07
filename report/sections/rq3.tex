@@ -48,10 +48,10 @@ Errors are thus not explained by the model looking away from the food: it looks 
 \paragraph{Background masking.}
 We segmented every test image with \texttt{rembg} (U$^2$-Net) on the exact $224{\times}224$ crop the model sees and
 filled either the background or the foreground with grey (Fig.~\ref{fig:rq3-mask}, left).
-With only the food visible, accuracy drops from 0.918 to 0.802; with only the background visible it is still 0.394,
-four times chance (0.10).
+With only the food visible, accuracy drops from 0.918 to 0.802 (95\% Wilson interval 0.77--0.84);
+with only the background visible it is still 0.394 (0.35--0.44), four times chance (0.10).
 The background-only accuracy is very uneven across classes: braised pork rice falls to 0.10, but chicken cutlet
-stays at \textbf{0.90}.
+stays at \textbf{0.90} (0.79--0.96, $n{=}50$).
 Inspecting all 50 cutlet background-only images, about 18 clearly show the white night-market paper bag, often with
 the brand name of a cutlet chain, or the wire rack it is fried on; these contexts are rare in other classes.
 This is a genuine shortcut: the model can recognize a cutlet from its bag.
@@ -84,7 +84,9 @@ Street-food photos are often taken quickly with a phone. We applied a horizontal
 $L \in \{0, 5, 9, 15, 25\}$ pixels to the $224{\times}224$ test inputs (Fig.~\ref{fig:rq3-mask}, right).
 The fine-tuned ResNet-50 is more accurate on sharp images (0.918 vs.\ 0.718 for CLIP zero-shot) but also more
 fragile: at $L{=}5$ it loses 13 points (0.792) while CLIP loses 7 (0.646). From $L{=}9$ on, the two curves coincide
-(0.57, 0.42 and 0.29 at $L{=}9, 15, 25$), still well above chance. Fine-tuning on a few hundred sharp web photos
+(0.57, 0.42 and 0.29 at $L{=}9, 15, 25$), still well above chance.
+With $n{=}500$, each accuracy has a 95\% interval of about $\pm$4 points, so the gap at $L{=}0$ and $L{=}5$ is clear
+but the curves are indistinguishable from $L{=}9$ on. Fine-tuning on a few hundred sharp web photos
 therefore buys accuracy that is lost under mild blur; augmenting training data with blur, or relying more on
 pretrained features, would be natural fixes. (The CLIP accuracy here, 0.718, is computed on our 224 centre crop and
 differs slightly from CLIP with its own preprocessing.)
