@@ -1,0 +1,55 @@
+% Methods overview. Owner: Hung-Chun Chiu (hc122). Details from src/train.py, src/common/, and the RQ2/RQ3 scripts.
+\section{Methods}
+\label{sec:method}
+
+All methods use the splits of Section~\ref{sec:data}, are selected on validation data only, and are evaluated once on
+the same 500 test images. We report accuracy and macro-F1; few-shot results are the mean $\pm$ sample standard
+deviation over three seeds. Code and every result file are in our repository.
+
+\textbf{RQ1 models.} Table~\ref{tab:methods} lists the five methods.
+\begin{table}[h]
+\centering\small
+\begin{tabularx}{\linewidth}{@{}l Y l@{}}
+\toprule
+Method & Setup & Trained on \\
+\midrule
+Baseline CNN & ResNet-18, random init.; AdamW, lr $10^{-3}$, weight decay $10^{-4}$, 100 epochs & $k$ per class \\
+ResNet-50 fine-tune & ImageNet weights~\cite{he2016resnet}, new 10-way head, all layers trained; SGD
+  (momentum 0.9, weight decay $10^{-4}$), lr $10^{-3}$ backbone / $10^{-2}$ head, 30 epochs & $k$ per class \\
+CLIP linear probe & Frozen CLIP ViT-B/32 image features + logistic regression, $C \in \{0.01,\dots,100\}$
+  chosen on val & $k$ per class \\
+CLIP zero-shot (name) & \textit{``A photo of \{name\}, a Taiwanese street food.''} & none \\
+CLIP zero-shot (+ description) & the same prompt followed by one appearance sentence per dish & none \\
+\bottomrule
+\end{tabularx}
+\caption{RQ1 methods. CLIP is the OpenAI ViT-B/32 checkpoint~\cite{radford2021clip}.}
+\label{tab:methods}
+\end{table}
+
+Both CNNs use batch size 32, a one-cycle cosine learning-rate schedule (5\% warm-up), and the same augmentation:
+random resized crop to $224{\times}224$ (scale 0.5--1), horizontal flip and colour jitter. For small $k$ the number of
+epochs is raised so that every run takes at least 300 optimizer steps. The model is evaluated on the validation set up to
+30 times during training, and the checkpoint with the best validation accuracy is used for the test set. At test time
+images are resized to 256 on the short side and centre-cropped to 224. Training ran on a single GTX 1660 Ti (6\,GB);
+a full ResNet-50 run takes a few minutes.
+
+For CLIP we cache the image embeddings once. Dish names were chosen on validation data among English, romanized and
+Chinese variants (Section~\ref{sec:rq1}); English names were by far the best and are used in both zero-shot
+conditions. The probe uses the same few-shot subsets as the CNNs.
+
+\textbf{The handoff model for RQ2 and RQ3.} To let all members work in parallel, RQ2 and RQ3 use one frozen
+ResNet-50 fine-tuned on the balanced ``all'' subset (seed 0) before the RQ1 sweep. It reaches 0.880 validation and
+0.918 test accuracy. It was trained with the same recipe as above but with mixed precision and uncached image loading,
+so its numbers can differ slightly from the corresponding RQ1 run. CLIP-based scores in RQ2 use the frozen ViT-B/32 and
+the name prompt.
+
+\textbf{RQ2 protocol.} Each test image gets a score where higher means ``more like a known class'': MSP and energy
+from the ResNet-50 logits~\cite{hendrycks2017msp,liu2020energy}, and the maximum image--text cosine and
+MCM~\cite{ming2022mcm} from CLIP. The threshold is fixed on known validation images so that 95\% of them are accepted;
+unknown set A is used for any further tuning. The final evaluation uses the known test set against the unseen
+unknown set B, and reports AUROC, FPR at 95\% TPR, and known-class accuracy when rejected known images count as
+errors.
+
+\textbf{RQ3 protocol.} We analyse the handoff ResNet-50's test errors with a confusion matrix, Grad-CAM on
+\texttt{layer4}~\cite{selvaraju2017gradcam} with manual coding of each heat map, and background masking with
+\texttt{rembg}. As a stretch goal, we test robustness to horizontal motion blur.
