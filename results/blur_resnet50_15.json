@@ -1,0 +1,25 @@
+{
+  "exp": "blur_resnet50_15",
+  "method": "resnet50",
+  "k": "all",
+  "seed": 0,
+  "n": 500,
+  "acc": 0.416,
+  "macro_f1": 0.36711566767065057,
+  "per_class_acc": {
+    "jipai": 0.92,
+    "yansuji": 0.1,
+    "diguaqiu": 0.5,
+    "zhimaqiu": 0.46,
+    "bawan": 0.32,
+    "wagui": 0.68,
+    "luroufan": 0.14,
+    "jiroufan": 0.02,
+    "oajian": 0.92,
+    "choudoufu": 0.1
+  },
+  "time": "2026-12-04T18:13:58",
+  "split": "test",
+  "blur_px": 15,
+  "kernel": "horizontal linear motion"
+}

@@ -1,0 +1,26 @@
+{
+  "exp": "blur_clipzs_9",
+  "method": "clipzs",
+  "k": null,
+  "seed": null,
+  "n": 500,
+  "acc": 0.564,
+  "macro_f1": 0.5544114470422097,
+  "per_class_acc": {
+    "jipai": 0.7,
+    "yansuji": 0.4,
+    "diguaqiu": 0.9,
+    "zhimaqiu": 0.26,
+    "bawan": 0.26,
+    "wagui": 0.94,
+    "luroufan": 0.28,
+    "jiroufan": 0.6,
+    "oajian": 0.68,
+    "choudoufu": 0.62
+  },
+  "time": "2026-12-04T18:13:37",
+  "split": "test",
+  "blur_px": 9,
+  "kernel": "horizontal linear motion",
+  "prompt": "A photo of {en}, a Taiwanese street food."
+}

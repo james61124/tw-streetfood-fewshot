@@ -1,0 +1,27 @@
+{
+  "exp": "rq3_mask_food_only",
+  "method": "resnet50_full",
+  "k": "all",
+  "seed": 0,
+  "n": 500,
+  "acc": 0.802,
+  "macro_f1": 0.8035993934829767,
+  "per_class_acc": {
+    "jipai": 0.92,
+    "yansuji": 0.74,
+    "diguaqiu": 0.94,
+    "zhimaqiu": 0.92,
+    "bawan": 0.7,
+    "wagui": 0.66,
+    "luroufan": 0.78,
+    "jiroufan": 0.86,
+    "oajian": 0.88,
+    "choudoufu": 0.62
+  },
+  "time": "2026-12-07T08:54:22",
+  "split": "test",
+  "version": "food_only",
+  "fill": "grey 128",
+  "mask": "rembg u2net",
+  "mean_foreground_share": 0.4849444355867347
+}
