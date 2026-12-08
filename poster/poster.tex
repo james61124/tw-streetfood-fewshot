@@ -1,0 +1,234 @@
+% COMP/ELEC 576 poster. Compile from poster/:  tectonic poster.tex
+\documentclass[20pt, a0paper, landscape, margin=0mm, innermargin=12mm, blockverticalspace=8mm, colspace=12mm, subcolspace=6mm]{tikzposter}
+\usepackage[T1]{fontenc}
+\usepackage{newtxtext,newtxmath}
+\usepackage{graphicx,booktabs,enumitem,xcolor,array}
+\usetikzlibrary{positioning,arrows.meta,shapes.misc}
+\setlist{itemsep=2pt, topsep=4pt, parsep=0pt, leftmargin=1.1em}
+
+\definecolor{riceblue}{HTML}{00205B}
+\definecolor{acc}{HTML}{2A78D6}
+\definecolor{acc2}{HTML}{EB6834}
+\definecolor{good}{HTML}{1BAF7A}
+\definecolor{paper}{HTML}{F6F6F4}
+\definecolorstyle{ours}{
+  \definecolor{colorOne}{named}{riceblue}\definecolor{colorTwo}{named}{acc}\definecolor{colorThree}{named}{paper}
+}{
+  \colorlet{backgroundcolor}{white}\colorlet{framecolor}{white}
+  \colorlet{titlefgcolor}{white}\colorlet{titlebgcolor}{riceblue}
+  \colorlet{blocktitlebgcolor}{riceblue}\colorlet{blocktitlefgcolor}{white}
+  \colorlet{blockbodybgcolor}{paper}\colorlet{blockbodyfgcolor}{black}
+  \colorlet{innerblocktitlebgcolor}{acc}\colorlet{innerblocktitlefgcolor}{white}
+  \colorlet{innerblockbodybgcolor}{white}\colorlet{innerblockbodyfgcolor}{black}
+  \colorlet{notefgcolor}{black}\colorlet{notebgcolor}{white}\colorlet{noteframecolor}{acc}
+}
+\usecolorstyle{ours}
+\usetitlestyle{Filled}
+\useblockstyle{Default}
+\useinnerblockstyle{Default}
+\settitle{%
+  \centering\color{white}\vbox{\vspace{0.8em}%
+  {\fontsize{80}{92}\selectfont\bfseries How Few Photos Are Enough?\par}\vspace{0.4em}
+  {\fontsize{44}{54}\selectfont Few-Shot, Open-Set, and Shortcut Analysis for Recognizing Visually Confusable Taiwanese Street Foods\par}\vspace{0.6em}
+  {\fontsize{36}{44}\selectfont Hung-Chun Chiu \quad Chun-Pei Chen \quad Liang-Yu Chen \quad Ya-Chuan Hsu\par}\vspace{0.2em}
+  {\fontsize{30}{38}\selectfont Rice University \,\textbullet\, COMP/ELEC 576 Introduction to Deep Learning \,\textbullet\, Fall 2026\par}\vspace{0.3em}}}
+
+\newcommand{\hl}[1]{\textcolor{acc2}{\textbf{#1}}}
+\newcommand{\fig}[2]{\par\centering\includegraphics[width=#1\linewidth]{#2}\par\raggedright}
+\newcommand{\figcap}[1]{\par\vspace{2pt}{\small\itshape #1}\par}
+
+\tikzposterlatexaffectionproofoff
+\begin{document}
+\maketitle[width=\paperwidth, linewidth=0pt, innersep=22pt, titletotopverticalspace=0mm, titletoblockverticalspace=8mm]
+
+\begin{columns}
+%=====================================================================  COLUMN 1
+\column{0.25}
+\block{Abstract}{
+Phone apps that recognise food work well for popular dishes but fail on regional cuisines that have few photos online
+and many dishes that look alike. We built a dataset of \textbf{10 Taiwanese street foods} (2{,}081 hand-checked
+photos) that deliberately contains \textbf{4 look-alike pairs}, and asked three questions:
+\textbf{(RQ1)} how many photos per dish are needed, \textbf{(RQ2)} can a model say ``I don't know'' to a look-alike it
+was never taught, and \textbf{(RQ3)} does it look at the food or at the background?
+A classifier built on a large pretrained vision--language model (CLIP) reaches \hl{85\% with only 5 photos per dish}
+and \hl{95\% with 81}, beating a fine-tuned ImageNet CNN at every budget, while a CNN trained from scratch reaches only
+72\%. Rejecting unseen look-alikes is only moderately reliable (\hl{AUROC 0.84}). The model mostly looks at the food,
+but it recognises \hl{90\% of chicken cutlets from the background alone}, largely from the paper bag.
+}
+
+\block{Background \& Motivation}{
+\fig{0.92}{../figures/poster/pairs.pdf}
+\figcap{Our 4 designed look-alike pairs (top vs.\ bottom) + oyster omelette and stinky tofu = 10 dishes.}
+\vspace{4pt}
+\textbf{Problem.} Build a reliable photo classifier for dishes with \emph{few example photos}, \emph{look-alike
+classes}, and \emph{dishes it was never taught}.
+
+\textbf{Background for non-specialists.}
+\begin{itemize}
+\item An \emph{image classifier} maps a photo to one label from a fixed list; from scratch it needs thousands of photos per class.
+\item \emph{Transfer learning} reuses a network pretrained on ImageNet (1.2M photos) [1,2].
+\item \emph{CLIP} [3] learned from 400M image--caption pairs; it can classify against text such as ``a photo of sesame balls''
+with \emph{zero} labelled photos (zero-shot).
+\item Models can fail quietly: confident answers for unknown dishes (\emph{open set} [4]) or right answers for the wrong
+reason, e.g.\ the paper bag (\emph{shortcut learning} [5]).
+\end{itemize}
+
+\textbf{Gap.} Food benchmarks (Food-101 [6], Food2K [7]) cover popular cuisines with hundreds of photos per class;
+description prompts [8], open-set scores [9,10] and Grad-CAM [11] were studied on generic data. No prior work asks, for a
+\emph{low-resource, look-alike regional cuisine}: how many photos are needed, how much a text description is
+worth, and whether rejection works when the unknowns are look-alikes.
+
+\textbf{Why it matters.} Most dishes are long-tail. Diet logging, menu translation and allergy or accessibility aids fail
+exactly here, and a confident wrong answer can be dangerous.
+
+\textbf{Novelty.} First deep-learning study of Taiwanese street food; one dataset and one set of models answer all
+three questions.
+
+}
+
+%=====================================================================  COLUMN 2
+\column{0.25}
+\block{Experimentation: Dataset}{
+\resizebox{\linewidth}{!}{\begin{tikzpicture}[node distance=7mm, every node/.style={font=\small, align=center},
+  box/.style={rounded corners=6pt, draw=acc, line width=1.5pt, fill=white, minimum height=2.3cm, text width=5.2cm},
+  arr/.style={-{Latex[length=5mm]}, line width=2pt, draw=gray}]
+\node[box] (a) {\textbf{Scrape} Bing\\ZH / EN / romanised queries};
+\node[box, right=of a] (b) {\textbf{Dedup}\\pHash, Hamming $\leq 6$};
+\node[box, right=of b] (c) {\textbf{Screen by hand}\\3{,}299 $\rightarrow$ \textbf{2{,}081} kept};
+\node[box, below=9mm of c] (d) {\textbf{Split by website}\\no near-duplicate leakage};
+\node[box, left=of d] (e) {\textbf{Fixed} val 20 / test 50\\per class (500 test)};
+\node[box, left=of e] (f) {\textbf{Nested few-shot}\\$k$=1--50, 81; 3 seeds};
+\draw[arr] (a)--(b); \draw[arr] (b)--(c); \draw[arr] (c)--(d); \draw[arr] (d)--(e); \draw[arr] (e)--(f);
+\end{tikzpicture}}
+\begin{itemize}
+\item 10 known classes, 81--236 training photos each; ``all'' is capped at 81 per class so every setting is balanced.
+\item \textbf{Unknown dishes (RQ2):} set A (taro balls 57, pork chop 71) for tuning only; set B (pig blood cake 66,
+\emph{tianbula} 59) for the final test only.
+\item \textbf{Augmentation:} random resized crop 224 (scale 0.5--1), horizontal flip, colour jitter. Test: resize 256, centre crop 224.
+\end{itemize}
+}
+
+\block{Experimentation: Models \& Experiments}{
+\textbf{RQ1: five methods, same splits, chosen on validation only}\\[4pt]
+{\large
+\begin{tabular}{@{}p{0.32\linewidth}p{0.64\linewidth}@{}}
+\toprule
+ResNet-18 scratch & random init., AdamW, 100 epochs \\
+ResNet-50 fine-tune & ImageNet weights, all layers, SGD, 30 epochs \\
+CLIP linear probe & frozen CLIP ViT-B/32 + logistic regression \\
+CLIP zero-shot & ``A photo of \{name\}, a Taiwanese street food.'' \\
+\, + description & the prompt + one sentence on appearance \\
+\bottomrule
+\end{tabular}}\\[4pt]
+30 CNN runs + 24 probe runs ($k$ $\times$ 3 seeds); best epoch picked on validation; GTX 1660 Ti.
+
+\textbf{RQ2:} 6 scores (MSP, energy, CLIP max, MCM, 2$\times$KNN); threshold accepts 95\% of known
+validation photos, frozen, then tested once on set B.
+
+\textbf{RQ3:} confusion matrix; Grad-CAM on 81 photos, each hand-coded as food / background / both; background
+removal (\texttt{rembg}) to keep only food or only background; motion blur.
+
+\innerblock{What did not work (and what we did)}{
+\begin{itemize}
+\item \textbf{Romanised / Chinese dish names} in CLIP prompts: only 13.5\% / 9.0\% validation accuracy vs.\ 70.5\%
+for English $\rightarrow$ English names only.
+\item \textbf{Training from scratch}: still below zero-shot CLIP with every photo (72\%).
+\item \textbf{Appearance descriptions}: +2.6 points overall, but fixed 59 and broke 46 test photos.
+\item \textbf{CLIP open-set scores} on set A: at or below chance (AUROC 0.51 / 0.38).
+\item \textbf{Crawling set B}: mostly unrelated images $\rightarrow$ collected by hand.
+\item \textbf{Two-annotator labelling} (planned) $\rightarrow$ single annotator; Baidu and stock sites dropped.
+\item \textbf{Background removal}: 17\% of masks fail $\rightarrow$ results read as indicative.
+\item \textbf{Mixed precision} was 3.5$\times$ \emph{slower} on our GPU $\rightarrow$ disabled.
+\end{itemize}}
+}
+
+%=====================================================================  COLUMN 3
+\column{0.25}
+\block{Results: RQ1 \,--\, how many photos?}{
+\fig{1.0}{../figures/rq1/accuracy_vs_k.pdf}
+\figcap{Test accuracy vs.\ photos per class (mean of 3 seeds, band = $\pm$1 std). Grey lines: CLIP zero-shot, no photos.}
+\begin{itemize}
+\item \hl{Pretraining beats data:} 5 photos give 72\% fine-tuned vs.\ 27\% from scratch.
+\item \hl{CLIP features win at every budget:} the probe needs \textbf{20} photos to match ResNet-50 with \textbf{81}, and trains in seconds.
+\item \hl{A description is worth $\approx$ half a photo:} zero-shot equals $\approx$2.2 photos per class, + description $\approx$2.6.
+\end{itemize}
+\innerblock{What is new}{
+\begin{itemize}
+\item First photo-budget curve for a low-resource, look-alike cuisine: \textbf{20 photos + CLIP $>$ 90\%}.
+\item Text descriptions priced in photos: \textbf{$\approx$0.5 photo each}.
+\item Unknown look-alikes are accepted through the same \textbf{packaging shortcut} that RQ3 exposes.
+\end{itemize}}
+}
+
+\block{Results: RQ2 \,--\, can it say ``I don't know''?}{
+\begin{minipage}{0.47\linewidth}
+\fig{1.0}{../figures/rq2/paper/fig_roc_final.pdf}
+\end{minipage}\hfill
+\begin{minipage}{0.5\linewidth}\normalsize
+\begin{tabular}{@{}lcc@{}}
+\toprule
+Score & AUROC & Unk.\ acc. \\
+\midrule
+Energy & \textbf{0.843} & 64\% \\
+KNN ResNet$^\dagger$ & 0.844 & 61\% \\
+KNN CLIP$^\dagger$ & 0.844 & 60\% \\
+MSP & 0.827 & 70\% \\
+MCM & 0.818 & 54\% \\
+CLIP max & 0.783 & 80\% \\
+\bottomrule
+\end{tabular}\\[3pt]
+{\footnotesize Unk.\ acc.\ = unknowns accepted at the frozen threshold. $^\dagger$added after the planned scores.}
+\end{minipage}
+\fig{1.0}{../figures/rq2/paper/fig_failures.pdf}
+\begin{itemize}
+\item \hl{Only moderate:} every score still accepts $>$50\% of unknowns.
+\item \hl{41 of 66 pig blood cakes} are called chicken cutlet: same brown crust, same bag.
+\end{itemize}
+}
+
+%=====================================================================  COLUMN 4
+\column{0.25}
+\block{Results: RQ3 \,--\, what does it look at?}{
+\fig{1.0}{../figures/rq3/gradcam_examples.pdf}
+\figcap{Grad-CAM on typical errors (true $\rightarrow$ predicted): the heat is on the food.}
+\begin{itemize}
+\item Only \textbf{37\%} of the 41 errors are inside our 4 pairs; stinky tofu (80\%) is confused with other fried dishes.
+\item Hand coding: food in \textbf{88\%} (correct) / \textbf{93\%} (wrong) of heat maps.
+\end{itemize}
+\begin{minipage}{0.49\linewidth}\fig{1.0}{../figures/rq3/mask_acc.pdf}\end{minipage}\hfill
+\begin{minipage}{0.49\linewidth}\fig{1.0}{../figures/rq3/blur_curve.pdf}\end{minipage}
+\begin{itemize}
+\item \hl{Shortcut found:} background only still gives \textbf{39\%} (chance 10\%); \textbf{chicken cutlet 90\%}; 28/50 show the paper bag or frying rack.
+\item Fine-tuned ResNet loses 13 points at 5\,px blur, CLIP only 7.
+\end{itemize}
+}
+
+\block{Conclusion \& Next Steps}{
+\begin{itemize}
+\item \textbf{Start from a frozen vision--language model and label $\approx$20 photos per class}; pretraining matters
+far more than collecting more photos, and text descriptions are a weak substitute.
+\item \textbf{Do not trust simple ``I don't know'' scores} on look-alikes, and \textbf{check background-only accuracy}
+per class to catch packaging shortcuts.
+\item \textbf{By the final report:} IEEE write-up; per-pair accuracy vs.\ $k$; MCM with CLIP's own temperature
+($\approx$0.01); confidence intervals for all results.
+\item \textbf{Limitations:} web photos and one annotator; CLIP may have seen some images; 2 unknown dishes per set.
+\end{itemize}
+}
+
+\block{References}{
+\small
+[1] Deng et al., ImageNet, CVPR 2009.
+[2] He et al., ResNet, CVPR 2016.
+[3] Radford et al., CLIP, ICML 2021.
+[4] Hendrycks \& Gimpel, MSP, ICLR 2017.
+[5] Geirhos et al., Shortcut learning, Nat.\ Mach.\ Intell.\ 2020.
+[6] Bossard et al., Food-101, ECCV 2014.
+[7] Min et al., Food2K, TPAMI 2023.
+[8] Menon \& Vondrick, Descriptions, ICLR 2023.
+[9] Liu et al., Energy OOD, NeurIPS 2020.
+[10] Ming et al., MCM, NeurIPS 2022.
+[11] Selvaraju et al., Grad-CAM, ICCV 2017.
+\par\vspace{4pt}\textbf{Code:} github.com/james61124/tw-streetfood-fewshot
+}
+\end{columns}
+\end{document}
