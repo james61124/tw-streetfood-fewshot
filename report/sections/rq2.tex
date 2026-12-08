@@ -1,0 +1,73 @@
+% RQ2 open-set rejection. Owner: Ya-Chuan Hsu (yh167); drafted by Hung-Chun from results/rq2_*.json and
+% figures/rq2/paper/ (src/ood.py, src/rq2_figures.py). Ya-Chuan: please check and edit.
+\section{RQ2: Can the Model Say ``I Don't Know''?}
+\label{sec:rq2}
+
+A deployed recognizer will meet dishes that are not in its class list. We test the hardest case: unknown dishes that
+look like known ones. Unknown set A (fried taro balls 57, pork chop 71) was used only to tune; unknown set B
+(pig blood cake 66, \emph{tianbula} 59) was scored once at the end with every threshold frozen.
+
+\paragraph{Scores and protocol.} Each image gets a score where higher means ``more like a known class''. From the
+handoff ResNet-50 we use MSP~\cite{hendrycks2017msp} and energy~\cite{liu2020energy}; from CLIP ViT-B/32 with the
+name prompt we use the maximum image--text cosine (CLIP max) and MCM~\cite{ming2022mcm} with temperature $T{=}1$.
+After a first final run of these four planned scores we added a fifth family, the cosine similarity to the $k$-th
+nearest training image in feature space (KNN), on ResNet-50 and on CLIP features; $k$ was chosen on set A only. Every
+threshold is fixed so that 95\% of known \emph{validation} images are accepted. A rejected known image counts as an
+error when we report known-class accuracy at the threshold.
+
+\begin{table}[t]
+\centering\small
+\begin{tabular}{@{}lcccccc@{}}
+\toprule
+& \multicolumn{2}{c}{Tuning (val vs.\ set A)} & \multicolumn{4}{c}{Final (test vs.\ set B)} \\
+\cmidrule(lr){2-3}\cmidrule(l){4-7}
+Score & AUROC & FPR@95 & AUROC $\uparrow$ & FPR@95 $\downarrow$ & Unknown accepted $\downarrow$ & Known acc.\ \\
+\midrule
+MSP (ResNet-50) & 0.727 & 0.73 & 0.827 & 0.79 & 70.4\% & 87.6\% \\
+Energy (ResNet-50) & 0.764 & 0.69 & 0.843 & 0.70 & 64.0\% & 87.8\% \\
+CLIP max & 0.511 & 0.98 & 0.783 & 0.63 & 80.0\% & 73.0\% \\
+MCM, $T{=}1$ (CLIP) & 0.378 & 0.96 & 0.818 & 0.66 & 53.6\% & 69.6\% \\
+KNN, ResNet-50 ($k{=}10$)$^\dagger$ & 0.743 & 0.80 & 0.844 & 0.61 & 60.8\% & 88.0\% \\
+KNN, CLIP ($k{=}1$)$^\dagger$ & 0.773 & 0.77 & 0.844 & 0.78 & 60.0\% & 86.6\% \\
+\bottomrule
+\end{tabular}
+\caption{Open-set results. ``Unknown accepted'' and ``known acc.'' use the threshold frozen on validation (95\% of
+known validation images accepted). Known accuracy counts rejections as errors; without rejection it is 91.8\% for the
+ResNet-50 scores and 74.0\% for CLIP zero-shot. $^\dagger$Added after the first final run; tuned on set A only.}
+\label{tab:rq2}
+\end{table}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.40\linewidth]{../figures/rq2/paper/fig_roc_final.pdf}\\[4pt]
+\includegraphics[width=\linewidth]{../figures/rq2/paper/fig_failures.pdf}
+\caption{Top: ROC curves of all scores, known test vs.\ unknown set B. Bottom: unknown dishes accepted as known with
+MSP $\geq 0.96$; the leftmost image is a real chicken cutlet from the training set.}
+\label{fig:rq2}
+\end{figure}
+
+\paragraph{Results.} On set B the ResNet-50 scores and both KNN scores reach AUROC 0.83--0.84
+(Table~\ref{tab:rq2}, Fig.~\ref{fig:rq2}); energy is the best of the planned scores, and the post-hoc KNN scores
+match it but do not beat it. At the frozen threshold, however, every score still accepts more than half of the
+unknown dishes: energy lets through 64\% of them while keeping 87.8\% known accuracy. Separating look-alikes is
+therefore far from solved by these simple scores.
+
+\paragraph{Which unknowns fool the model.} Acceptance depends strongly on the dish. With energy, 82\% of pig blood cakes
+are accepted but only 44\% of \emph{tianbula}. The ResNet-50 labels 41 of the 66 pig blood cakes as chicken cutlet:
+both are brown, crumb-coated slabs often served on a stick or in a paper bag (Fig.~\ref{fig:rq2}), which links this
+failure to the packaging shortcut found in RQ3. \emph{Tianbula} is mostly taken for ba-wan (15) or the fried chicken
+classes (25), i.e.\ dishes with a similar sauce or frying texture.
+
+\paragraph{CLIP scores are unstable across unknown sets.} On set A, CLIP max is at chance (AUROC 0.51) and MCM is
+below chance (0.38): fried taro balls and pork chop match the known prompts as well as, or better than, the known
+dishes themselves, which is plausible because ``pork chop'' and ``taro ball'' are well-known concepts while
+names such as ``ba-wan'' are not. On set B the same scores reach 0.78 and 0.82. With $T{=}1$ the softmax over cosines
+in the 0.2--0.35 range is almost uniform (mean MCM score 0.104 against 0.1 for a uniform distribution), so MCM here
+behaves almost like CLIP max; our temperature search (0.5--10) did not include the much smaller value implied by
+CLIP's own logit scale ($\approx 0.01$), which could change this result.
+
+\paragraph{Limitations.} Each unknown set has only two dishes, and the conclusions above change between sets A and B,
+so they should be read per dish rather than as general rankings. Set B was collected by hand from image search,
+because the crawler returned unrelated images for these queries, so its sources differ from the rest of the data.
+The KNN scores were added after the planned scores had been evaluated on set B; although their hyperparameters were
+chosen on set A only, they are not a pre-registered comparison.
