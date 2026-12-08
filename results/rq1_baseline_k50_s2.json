@@ -1,0 +1,29 @@
+{
+  "exp": "rq1_baseline_k50_s2",
+  "method": "baseline",
+  "k": 50,
+  "seed": 2,
+  "n": 500,
+  "acc": 0.686,
+  "macro_f1": 0.6874363367480072,
+  "per_class_acc": {
+    "jipai": 0.84,
+    "yansuji": 0.72,
+    "diguaqiu": 0.84,
+    "zhimaqiu": 0.78,
+    "bawan": 0.52,
+    "wagui": 0.6,
+    "luroufan": 0.58,
+    "jiroufan": 0.7,
+    "oajian": 0.72,
+    "choudoufu": 0.56
+  },
+  "time": "2026-12-08T10:39:50",
+  "split": "test",
+  "val_acc": 0.615,
+  "best_epoch": 96,
+  "epochs": 100,
+  "n_train": 500,
+  "ckpt_path": "ckpt\\rq1_baseline_k50_s2.pt",
+  "train_seconds": 951
+}

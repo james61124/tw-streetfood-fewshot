@@ -27,8 +27,10 @@ RQ2 and RQ3 reuse a single frozen ResNet-50 and CLIP, so all three questions are
 models.
 
 \textbf{Findings.}
-\todo{One sentence per RQ once RQ1 CNN numbers are in. Draft: (RQ1) a linear probe on frozen CLIP features reaches
-84.5\% with 5 photos per class and 95.1\% with 81, above the fine-tuned ResNet-50 (XX\%); appearance descriptions
-add 2.6 points to CLIP zero-shot (74.0 $\to$ 76.6\%). (RQ2) energy on the ResNet-50 reaches AUROC 0.84 on unseen
-look-alikes. (RQ3) the model mostly looks at the food, but recognizes 90\% of chicken cutlets from the background
-alone, largely from the paper bag.}
+\textbf{Findings.} (RQ1) Pretraining matters far more than data: with 5 photos per class a fine-tuned ResNet-50
+reaches 72\% where a scratch CNN reaches 27\%, and a linear probe on frozen CLIP features is better still at every
+budget (84.5\% at 5 photos, 95.1\% at 81). CLIP zero-shot is worth about two labeled photos per class, and an
+appearance description adds only about half a photo. (RQ2) Rejecting unseen look-alike dishes is only moderately
+reliable: the best score reaches an AUROC of about 0.84. (RQ3) The model mostly looks at the food and its errors come
+from genuinely similar dishes, but it can recognize 90\% of chicken cutlets from the background alone, largely from
+the paper bag they are served in.
