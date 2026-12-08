@@ -43,8 +43,8 @@ and what they look at. With 5 photos per class a fine-tuned ImageNet ResNet-50 r
 for a CNN trained from scratch, and a linear probe on frozen CLIP features is better at every budget (84.5\% at 5
 photos, 95.1\% at 81). CLIP zero-shot is worth about two labeled photos per class, and a hand-written appearance
 description adds only about half a photo. Rejecting four unseen look-alike dishes is only moderately reliable: the
-best scores reach AUROC 0.84, and at a threshold that keeps 95\% of known validation images they still accept 60\% or
-more of the unknowns. Grad-CAM, manual coding and background masking show that the model mostly looks at the food
+best scores reach AUROC 0.84, and at a threshold that keeps 95\% of known validation images every score still
+accepts more than half of the unknowns. Grad-CAM, manual coding and background masking show that the model mostly looks at the food
 and that its errors come from genuinely similar dishes, but it recognizes 90\% of chicken cutlets from the background
 alone, largely from the paper bag. A fine-tuned CNN is also more sensitive to motion blur than CLIP zero-shot.
 \end{abstract}
