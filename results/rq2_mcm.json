@@ -1,0 +1,58 @@
+{
+  "exp": "rq2_mcm",
+  "method": "mcm",
+  "note": "Final evaluation: thresholds frozen from rq2_tune_* (95% of known val accepted) and applied unchanged to known test vs unknown_B. FPR@95%TPR uses the 95% point of known test itself. Rejected known images count as wrong in known_acc_at_threshold.",
+  "device": "cpu",
+  "known_split": "test",
+  "unknown_split": "unknown_B",
+  "classifier": "clip_zeroshot",
+  "n_known_test": 500,
+  "n_unknown_B": 125,
+  "auroc": 0.817776,
+  "fpr_at_95_tpr": 0.656,
+  "threshold_frozen": 0.10194466300308705,
+  "known_accepted": 0.914,
+  "unknown_accepted": 0.536,
+  "closed_set_acc": 0.74,
+  "known_acc_at_threshold": 0.696,
+  "known_mean": 0.10378993302583694,
+  "unknown_mean": 0.10229551047086716,
+  "unknown_accepted_per_class": {
+    "tianbula": {
+      "n": 59,
+      "accepted": 0.5423728813559322
+    },
+    "zhuxuegao": {
+      "n": 66,
+      "accepted": 0.5303030303030303
+    }
+  },
+  "pred_counts_unknown": {
+    "tianbula": {
+      "jipai": 18,
+      "yansuji": 13,
+      "diguaqiu": 6,
+      "bawan": 4,
+      "wagui": 8,
+      "jiroufan": 3,
+      "oajian": 3,
+      "choudoufu": 4
+    },
+    "zhuxuegao": {
+      "jipai": 13,
+      "yansuji": 2,
+      "zhimaqiu": 6,
+      "wagui": 5,
+      "luroufan": 3,
+      "jiroufan": 2,
+      "oajian": 4,
+      "choudoufu": 31
+    }
+  },
+  "tuning": {
+    "auroc": 0.3780078125,
+    "fpr_at_95_tpr": 0.9609375
+  },
+  "prompt": "A photo of {en}, a Taiwanese street food.",
+  "T": 1.0
+}

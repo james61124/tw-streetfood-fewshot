@@ -1,0 +1,30 @@
+{
+  "exp": "rq1_clip_probe_k5_s0",
+  "method": "clip_probe",
+  "k": 5,
+  "seed": 0,
+  "n": 500,
+  "acc": 0.856,
+  "macro_f1": 0.8563704610421695,
+  "per_class_acc": {
+    "jipai": 0.94,
+    "yansuji": 0.8,
+    "diguaqiu": 0.94,
+    "zhimaqiu": 0.96,
+    "bawan": 0.78,
+    "wagui": 0.84,
+    "luroufan": 0.82,
+    "jiroufan": 0.9,
+    "oajian": 0.86,
+    "choudoufu": 0.72
+  },
+  "time": "2026-12-05T20:25:43",
+  "C": 100,
+  "val_scores": {
+    "0.01": 0.81,
+    "0.1": 0.82,
+    "1": 0.825,
+    "10": 0.825,
+    "100": 0.83
+  }
+}

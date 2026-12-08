@@ -1,0 +1,27 @@
+{
+  "exp": "rq3_mask_bg_only",
+  "method": "resnet50_full",
+  "k": "all",
+  "seed": 0,
+  "n": 500,
+  "acc": 0.394,
+  "macro_f1": 0.39816004121558357,
+  "per_class_acc": {
+    "jipai": 0.9,
+    "yansuji": 0.4,
+    "diguaqiu": 0.4,
+    "zhimaqiu": 0.38,
+    "bawan": 0.38,
+    "wagui": 0.54,
+    "luroufan": 0.1,
+    "jiroufan": 0.3,
+    "oajian": 0.22,
+    "choudoufu": 0.32
+  },
+  "time": "2026-12-07T08:54:22",
+  "split": "test",
+  "version": "bg_only",
+  "fill": "grey 128",
+  "mask": "rembg u2net",
+  "mean_foreground_share": 0.4849444355867347
+}

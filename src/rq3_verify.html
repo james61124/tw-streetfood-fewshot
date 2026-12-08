@@ -1,0 +1,47 @@
+<!doctype html><html lang="zh-Hant"><head><meta charset="utf-8"><title>RQ3 Verification</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+:root{--bg:#f6f6f4;--card:#fff;--ink:#1d1d1b;--quiet:#6b6b66;--line:#ddd;--acc:#2f5fd0}
+@media (prefers-color-scheme:dark){:root{--bg:#1b1b1a;--card:#262624;--ink:#eee;--quiet:#a3a39d;--line:#3a3a37}}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.6 -apple-system,"PingFang TC",sans-serif}
+header{position:sticky;top:0;display:flex;gap:12px;flex-wrap:wrap;align-items:center;padding:10px 16px;background:var(--card);border-bottom:1px solid var(--line);z-index:2}
+main{max-width:900px;margin:0 auto;padding:16px}img{width:100%;border-radius:8px;background:#000;display:block}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px;margin:16px 0}
+.btns button,header button{font:inherit;padding:8px 14px;margin:6px 8px 0 0;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
+.btns button.on{background:var(--acc);color:#fff;border-color:var(--acc)}.q{margin-top:10px;font-weight:600}
+.meta{color:var(--quiet);font-size:13px}.k{border:1px solid var(--line);border-radius:4px;padding:0 5px;font:12px monospace}
+</style></head><body>
+<header><b>RQ3 數字確認</b><span id="pos"></span><span class="meta" id="done"></span><span style="flex:1"></span>
+<span class="meta"><span class="k">←</span><span class="k">→</span> 切換</span><button id="intro">說明</button><button id="exp">匯出 CSV</button></header>
+<main id="m"></main>
+<script>
+const ITEMS=__ITEMS__,KEY="rq3-verify";let S={};try{S=JSON.parse(localStorage.getItem(KEY)||"{}")}catch(e){}
+let i=-1;const $=id=>document.getElementById(id);function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+const Q={A:[["bag","看得到雞排紙袋或炸網架嗎？",[["yes","看得到"],["no","看不到"]]],["leak","灰色以外還看得到雞排本體嗎？（去背失敗）",[["yes","看得到"],["no","看不到"]]]],
+B:[["mask","去背品質（看中間那張「只留食物」）",[["good","好：食物完整、背景灰掉"],["partial","部分：少了一小塊或留了一點背景"],["bad","失敗：食物大半被挖掉，或留下人／大片背景"]]]]};
+const INTRO=`<div class="card"><h2>為什麼要確認</h2>
+<p>報告的 RQ3 有三個數字是 Claude 目測估的，論點依賴它們，所以要請人看過再定稿：</p>
+<ol><li><b>雞排「只留背景」還有 90% 準確率，是因為背景有紙袋／炸網架</b>。報告寫「50 張裡約 18 張看得到紙袋或網架」。</li>
+<li><b>有些是去背失敗，食物漏進背景版本</b>。報告寫「約 5 張」。</li>
+<li><b>去背本身靠不靠得住</b>。報告寫「隨機抽 30 張，5 張失敗、2 張部分失敗（17%）」，門檻是 20%，超過就要說這個實驗不可信。</li></ol>
+<h3>怎麼做（約 10 分鐘）</h3>
+<p><b>A 部分（50 張雞排）</b>：左邊是原圖，右邊是把雞排塗灰後模型看到的背景。回答兩題：紙袋／網架看不看得到？雞排有沒有漏出來？</p>
+<p><b>B 部分（30 張隨機）</b>：原圖、只留食物、只留背景。判斷去背好不好。</p>
+<p>不確定就選比較保守的那個，憑第一印象就好。點按鈕會自動跳下一題，進度會自動存在瀏覽器。全部做完按右上「匯出 CSV」，把檔案（rq3_verify_cc323.csv）給 Claude，報告的數字會照你的結果改。</p>
+<div class="btns"><button onclick="i=0;show()">開始 →</button></div></div>`;
+function show(){if(i<0){$("m").innerHTML=INTRO;$("pos").textContent="";return}
+const x=ITEMS[i],s=S[x.path+x.task]||{};const part=x.task=="A"?"A：雞排只留背景（左原圖、右模型看到的）":"B：去背品質（原圖／只留食物／只留背景）";
+$("pos").textContent=`${i+1} / ${ITEMS.length}`;
+$("m").innerHTML=`<div class="card"><div class="meta">${part} · ${x.path}</div><img src="${x.img}">`+Q[x.task].map(([k,t,opts])=>
+`<div class="q">${t}</div><div class="btns">${opts.map(([v,l])=>`<button class="${s[k]==v?"on":""}" onclick="set('${k}','${v}')">${l}</button>`).join("")}</div>`).join("")+
+`<div class="btns" style="margin-top:14px"><button onclick="go(-1)">← 上一張</button><button onclick="go(1)">下一張 →</button></div></div>`;
+$("done").textContent=`${ITEMS.filter(x=>Q[x.task].every(([k])=>(S[x.path+x.task]||{})[k])).length} 張完成`}
+function set(k,v){const x=ITEMS[i],id=x.path+x.task;S[id]={...(S[id]||{}),[k]:v};save();
+if(Q[x.task].every(([q])=>S[id][q])&&i<ITEMS.length-1)i++;show()}
+function go(d){i=Math.max(0,Math.min(ITEMS.length-1,i+d));show()}
+document.addEventListener("keydown",e=>{if(e.key=="ArrowRight")go(1);if(e.key=="ArrowLeft")go(-1)});
+$("intro").onclick=()=>{i=-1;show()};
+$("exp").onclick=()=>{const L=["task,path,bag,leak,mask"].concat(ITEMS.map(x=>{const s=S[x.path+x.task]||{};return[x.task,x.path,s.bag||"",s.leak||"",s.mask||""].join(",")}));
+const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([L.join("\n")+"\n"],{type:"text/csv"}));a.download="rq3_verify_cc323.csv";a.click()};
+show();
+</script></body></html>

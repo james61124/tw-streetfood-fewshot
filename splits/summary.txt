@@ -1,14 +1,18 @@
-class            train       val      test     spare  domains
-bawan              206        20        50         1      109
-choudoufu          236        20        50         0      132
-diguaqiu            90        20        50         1       80
-jipai              173        20        50         0      127
-jiroufan           133        20        50         0       84
-luroufan           122        20        50         0      104
-oajian             134        20        50         0      114
-wagui               81        20        50         1       70
-yansuji             94        20        50         0       79
-zhimaqiu           107        20        50         2       76
+class            train       val      test     spare unknown_A unknown_B  domains
+bawan              206        20        50         1         0         0      109
+choudoufu          236        20        50         0         0         0      132
+diguaqiu            90        20        50         1         0         0       80
+jipai              173        20        50         0         0         0      127
+jiroufan           133        20        50         0         0         0       84
+luroufan           122        20        50         0         0         0      104
+oajian             134        20        50         0         0         0      114
+wagui               81        20        50         1         0         0       70
+yansuji             94        20        50         0         0         0       79
+zhimaqiu           107        20        50         2         0         0       76
+tianbula             0         0         0         0         0        59        1
+yutouqiu             0         0         0         0        57         0        9
+zhupai               0         0         0         0        71         0        5
+zhuxuegao            0         0         0         0         0        66        1
 
 balanced kall = 81 per class (smallest train pool)
 jipai brand-query images (豪大大 / HOT-STAR) by split: {'test': 2, 'train': 3, 'val': 2}
