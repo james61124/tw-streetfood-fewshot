@@ -1,0 +1,92 @@
+% Final report. Compile from report/:  tectonic main.tex
+% Sections live in report/sections/; figure paths are relative to report/ (../figures/...).
+\documentclass[11pt]{article}
+\usepackage[margin=0.8in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{amsmath}
+\usepackage{newtxtext,newtxmath}
+\usepackage{microtype}
+\usepackage{graphicx,booktabs,tabularx,array}
+\usepackage{enumitem}
+\usepackage{xcolor}
+\usepackage[colorlinks,citecolor=blue!50!black,linkcolor=blue!50!black,urlcolor=blue!50!black]{hyperref}
+\usepackage{titlesec}
+\setlist{itemsep=1pt, topsep=2pt, parsep=0pt, leftmargin=1.2em}
+\setlength{\parskip}{3pt}
+\setlength{\parindent}{0pt}
+\titleformat{\section}{\large\bfseries}{\thesection}{0.6em}{}
+\titleformat{\subsection}{\normalsize\bfseries}{\thesubsection}{0.5em}{}
+\titlespacing*{\section}{0pt}{9pt}{3pt}
+\titlespacing*{\subsection}{0pt}{6pt}{2pt}
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+% Placeholder for sections that are not written yet; renders as a red box so it cannot be missed.
+\newcommand{\todo}[1]{\par\noindent\fcolorbox{red}{red!5}{\parbox{\dimexpr\linewidth-2\fboxsep-2\fboxrule}{\small\textbf{TODO:} #1}}\par}
+% Include a section if its branch is merged, otherwise show a TODO box.
+\newcommand{\maybeinput}[2]{\IfFileExists{sections/#1.tex}{\input{sections/#1}}{\todo{#2}}}
+
+\begin{document}
+\begin{center}
+{\small COMP/ELEC 576 Final Project Report \textbullet\ December 2026}\\[6pt]
+{\LARGE\bfseries How Few Photos Are Enough?}\\[3pt]
+{\large Few-Shot, Open-Set, and Shortcut Analysis for Recognizing\\Visually Confusable Taiwanese Street Foods}\\[8pt]
+\begin{tabular}{cccc}
+Hung-Chun Chiu & Chun-Pei Chen & Liang-Yu Chen & Ya-Chuan Hsu\\
+\small\texttt{hc122} & \small\texttt{cc323} & \small\texttt{lc200} & \small\texttt{yh167}
+\end{tabular}
+\end{center}
+
+\begin{abstract}
+Food recognizers work well on popular dishes but are weak on regional cuisines with few labeled photos and many
+look-alike dishes. We build a screened, domain-split dataset of ten Taiwanese street foods with four designed
+look-alike pairs (2{,}081 images) and ask how many photos are needed, whether models can reject unseen look-alikes,
+and what they look at. With 5 photos per class a fine-tuned ImageNet ResNet-50 reaches 72\% test accuracy against 27\%
+for a CNN trained from scratch, and a linear probe on frozen CLIP features is better at every budget (84.5\% at 5
+photos, 95.1\% at 81). CLIP zero-shot is worth about two labeled photos per class, and a hand-written appearance
+description adds only about half a photo. Rejecting four unseen look-alike dishes is only moderately reliable: the
+best scores reach AUROC 0.84, and at a threshold that keeps 95\% of known validation images every score still
+accepts more than half of the unknowns. Grad-CAM, manual coding and background masking show that the model mostly looks at the food
+and that its errors come from genuinely similar dishes, but it recognizes 90\% of chicken cutlets from the background
+alone, largely from the paper bag. A fine-tuned CNN is also more sensitive to motion blur than CLIP zero-shot.
+\end{abstract}
+
+\input{sections/intro}
+\input{sections/dataset}
+
+\input{sections/method}
+
+\section{RQ1: How Many Photos Are Enough?}
+\label{sec:rq1}
+\input{sections/rq1_cnn}
+\maybeinput{rq1_clip}{RQ1 CLIP subsection (Liang-Yu): merge branch \texttt{liangyu/clip}.}
+
+\maybeinput{rq2}{RQ2 open-set section (Ya-Chuan): \texttt{report/sections/rq2.tex} is not written yet. Figures are
+ready in \texttt{figures/rq2/paper/}.}
+
+\maybeinput{rq3}{RQ3 + motion-blur sections (Chun-Pei): merge branch \texttt{chunpei/rq3} (PR \#3).}
+
+\section{Conclusion}
+\label{sec:conclusion}
+\textbf{Answers.} (RQ1) For a small set of look-alike dishes, pretrained features matter far more than the amount of
+data: a linear probe on frozen CLIP features beats full ImageNet fine-tuning at every budget, needs about 20 photos
+per class to exceed 90\% accuracy, and trains in seconds. A CNN trained from scratch never becomes competitive, even
+with every photo. Text helps less than expected: CLIP zero-shot equals about two labeled photos, and an appearance
+description is worth about half a photo, helping some dishes and hurting others. (RQ2) Open-set rejection of
+look-alike dishes remains hard. Simple scores separate known and unknown dishes only moderately (AUROC 0.78--0.84),
+so a deployed system should not rely on them alone. (RQ3) The model is mostly right for the right reasons, but not
+always: one class can be recognized from its packaging, and fine-tuned features degrade faster under blur than CLIP's.
+
+\textbf{Practical guidance.} To add a new low-resource food category, start from a frozen vision--language model,
+label about 20 photos per class, and check background-only accuracy per class to catch packaging shortcuts before
+deployment. Collect photos from many sources and split by source, as near-duplicates from one site would otherwise
+inflate the test score.
+
+\textbf{Limitations.} All images are web photos screened by one annotator, so we report no inter-annotator agreement
+and our results may not transfer to casual phone photos. CLIP may have seen some of our images during pretraining,
+which could favour the CLIP-based methods. Open-set results rest on two unknown classes per set, and set B was
+collected by hand. The background masks fail on about one image in six, so the masking numbers are indicative.
+Finally, the CNNs use one fixed recipe without per-$k$ tuning; tuning could narrow, but is unlikely to close, the gap
+to the CLIP probe at small $k$.
+
+\small
+\input{sections/references}
+\end{document}

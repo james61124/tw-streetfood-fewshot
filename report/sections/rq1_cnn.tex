@@ -1,0 +1,53 @@
+% RQ1 main results and CNN line. Owner: Hung-Chun Chiu (hc122).
+% Numbers from results/rq1_summary.json (src/rq1_figure.py); CLIP numbers from Liang-Yu's results.
+\subsection{RQ1: Accuracy versus number of photos}
+\label{sec:rq1-main}
+
+Figure~\ref{fig:rq1} shows test accuracy against the number of labeled photos per class for the three trained
+methods, with the two CLIP zero-shot results as horizontal references; Table~\ref{tab:rq1} lists the numbers.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.82\linewidth]{../figures/rq1/accuracy_vs_k.pdf}
+\caption{RQ1: test accuracy versus labeled photos per class (mean over three seeds; shaded band = $\pm$1 std).
+Horizontal lines are CLIP zero-shot, which uses no photos. ``All'' is 81 photos per class.}
+\label{fig:rq1}
+\end{figure}
+
+\begin{table}[t]
+\centering\small
+\begin{tabular}{@{}lcccccccc@{}}
+\toprule
+$k$ per class & 1 & 2 & 3 & 5 & 10 & 20 & 50 & 81 \\
+\midrule
+ResNet-18 scratch & -- & -- & -- & $27.1_{\pm1.1}$ & $34.5_{\pm0.7}$ & $46.9_{\pm1.8}$ & $66.6_{\pm1.8}$ & $72.0_{\pm1.2}$ \\
+ResNet-50 fine-tune & -- & -- & -- & $72.3_{\pm3.4}$ & $78.9_{\pm1.1}$ & $85.9_{\pm1.4}$ & $89.9_{\pm1.1}$ & $91.8_{\pm1.1}$ \\
+CLIP linear probe & $60.2_{\pm4.7}$ & $73.2_{\pm5.8}$ & $78.5_{\pm2.3}$ & $84.5_{\pm2.0}$ & $88.1_{\pm1.3}$ & $91.8_{\pm0.4}$ & $93.3_{\pm0.4}$ & $\mathbf{95.1}_{\pm0.3}$ \\
+\midrule
+\multicolumn{9}{@{}l}{CLIP zero-shot: name only 74.0, name + description 76.6 (no training photos)} \\
+\bottomrule
+\end{tabular}
+\caption{RQ1 test accuracy (\%), mean$_{\pm\text{std}}$ over three seeds. Macro-F1 is within 0.5 points of accuracy
+in every cell. The CNNs were not run below $k{=}5$.}
+\label{tab:rq1}
+\end{table}
+
+\textbf{Pretraining is essential.} With 5 photos per class the ImageNet-pretrained ResNet-50 reaches 72.3\%, while the
+same data trains a ResNet-18 from scratch to only 27.1\%. The gap is still 20 points with all 81 photos
+(91.8 vs.\ 72.0\%), and the scratch model with every photo stays below CLIP zero-shot, which uses none. Its best
+validation epoch was often one of the last, so longer training might help it somewhat, but not enough to close a
+gap of this size.
+
+\textbf{CLIP features beat ImageNet fine-tuning at every $k$.} A logistic regression on frozen CLIP features is ahead
+of the fully fine-tuned ResNet-50 by 12 points at $k{=}5$ and by 3 points at $k{=}81$. The probe reaches the
+ResNet-50's full-data accuracy (91.8\%) with only 20 photos per class, about a quarter of the data, and it trains in
+seconds rather than minutes. The ResNet-50 needs between 5 and 10 photos per class to overtake CLIP zero-shot.
+
+\textbf{A description is worth about half a photo.} Interpolating the probe curve, name-only zero-shot (74.0\%)
+matches about 2.2 labeled photos per class and name + description (76.6\%) about 2.6. Writing one appearance sentence
+per dish therefore buys roughly what half a labeled photo per class buys, and three labeled photos already beat both
+zero-shot conditions. Because the probe varies by up to 6 points across seeds at $k \leq 2$, we read these
+equivalents as ``two to three photos'', not as exact values.
+
+\textbf{Practical data budget.} For a new set of look-alike dishes, about 20 labeled photos per class with a CLIP
+linear probe already gives over 90\% accuracy on our task; going from 20 to 81 photos adds only 3 more points.

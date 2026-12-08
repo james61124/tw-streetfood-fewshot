@@ -1,0 +1,29 @@
+{
+  "exp": "rq1_resnet50_k20_s0",
+  "method": "resnet50",
+  "k": 20,
+  "seed": 0,
+  "n": 500,
+  "acc": 0.842,
+  "macro_f1": 0.8423742460500894,
+  "per_class_acc": {
+    "jipai": 0.9,
+    "yansuji": 0.8,
+    "diguaqiu": 0.94,
+    "zhimaqiu": 0.92,
+    "bawan": 0.66,
+    "wagui": 0.84,
+    "luroufan": 0.84,
+    "jiroufan": 0.86,
+    "oajian": 0.92,
+    "choudoufu": 0.74
+  },
+  "time": "2026-12-08T08:27:47",
+  "split": "test",
+  "val_acc": 0.815,
+  "best_epoch": 26,
+  "epochs": 43,
+  "n_train": 200,
+  "ckpt_path": "ckpt\\rq1_resnet50_k20_s0.pt",
+  "train_seconds": 541
+}

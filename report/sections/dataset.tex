@@ -1,0 +1,58 @@
+% Dataset. Owner: Hung-Chun Chiu (hc122). Numbers from labels/screen_James.csv and splits/summary.txt.
+\section{Dataset}
+\label{sec:data}
+
+No public dataset covers Taiwanese street food, so we built one (Table~\ref{tab:data}).
+
+\textbf{Classes.} Ten known classes, eight of which form four look-alike pairs chosen by appearance: chicken
+cutlet / popcorn chicken, sweet potato ball / sesame ball, \emph{ba-wan} / \emph{wa-gui}, and braised pork rice /
+Chiayi turkey rice. Oyster omelette and stinky tofu (fried variant only) are unpaired. For RQ2 we collected four
+\emph{unknown} look-alike dishes in two disjoint sets: set A (fried taro balls, pork chop), used only to choose
+thresholds, and set B (pig blood cake, \emph{tianbula}), used only for the final open-set test.
+
+\textbf{Collection and cleaning.} Images were scraped from Bing image search with Chinese, English and romanized
+queries. Near-duplicates were removed with perceptual hashing (pHash, Hamming distance $\leq 6$). One annotator then
+screened every remaining image with a written guideline that rejects wrong dishes, collages, menus, drawings,
+heavy text overlays and packaged-product photos. Of 3{,}299 screened images, 2{,}081 (63\%) were kept. Screening
+decisions are keyed by pHash, so they survive re-crawls and file renaming.
+
+\textbf{Splits.} Web images from the same site are often near-identical shots of the same dish, so we split by source
+domain: all images from one domain fall into a single split. Each class has a fixed validation set of 20 images and a
+fixed test set of 50 (500 test images in total); the remaining 81--236 images per class form the training pool.
+Validation is used for model selection and prompt choice; the test set is used once per method. For RQ1 we draw
+nested few-shot subsets with $k \in \{5, 10, 20, 50\}$ and ``all'' per class, three seeds each, where the 5-shot set
+is contained in the 10-shot set and so on. ``All'' is capped at 81 images per class, the size of the smallest training
+pool, so every RQ1 setting is class-balanced.
+
+\begin{table}[t]
+\centering\small
+\begin{tabular}{@{}llrrrr@{}}
+\toprule
+Class & Pair & Train pool & Val & Test & Domains \\
+\midrule
+Chicken cutlet (\emph{jipai}) & A & 173 & 20 & 50 & 127 \\
+Popcorn chicken (\emph{yansuji}) & A & 94 & 20 & 50 & 79 \\
+Sweet potato ball (\emph{diguaqiu}) & B & 90 & 20 & 50 & 80 \\
+Sesame ball (\emph{zhimaqiu}) & B & 107 & 20 & 50 & 76 \\
+\emph{Ba-wan} & C & 206 & 20 & 50 & 109 \\
+\emph{Wa-gui} & C & 81 & 20 & 50 & 70 \\
+Braised pork rice (\emph{luroufan}) & D & 122 & 20 & 50 & 104 \\
+Chiayi turkey rice (\emph{jiroufan}) & D & 133 & 20 & 50 & 84 \\
+Oyster omelette (\emph{oajian}) & -- & 134 & 20 & 50 & 114 \\
+Stinky tofu (\emph{choudoufu}) & -- & 236 & 20 & 50 & 132 \\
+\midrule
+Total & & 1{,}376 & 200 & 500 & 975 \\
+\bottomrule
+\end{tabular}
+\caption{Known classes after screening and deduplication. Letters mark the designed look-alike pairs. Five
+further images that did not fit the domain grouping are held out as \texttt{spare}. Few-shot ``all'' uses 81 images per
+class from the training pool.}
+\label{tab:data}
+\end{table}
+
+\textbf{Limitations of the data.} All images are web photos, which are usually better lit and composed than casual
+phone photos; Section~\ref{sec:blur} probes one aspect of this gap. All screening was done by a single annotator, so we
+report no inter-annotator agreement. Because CLIP's training data are not public, some of our images may have been
+seen during its pretraining.
+\todo{Unknown-class counts (A: taro 57, pork chop 71; B: pig blood cake 66, tianbula 59) and the note that set B was
+collected by hand -- confirm with Ya-Chuan after their branch is merged.}
