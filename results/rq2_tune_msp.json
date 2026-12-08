@@ -1,0 +1,33 @@
+{
+  "exp": "rq2_tune_msp",
+  "method": "msp",
+  "note": "Tuning set only: threshold fit so 95% of known val is accepted. AUROC and FPR@95%TPR compare known val with unknown_A. test and unknown_B were not evaluated.",
+  "device": "cpu",
+  "n_known_val": 200,
+  "n_unknown_A": 128,
+  "auroc": 0.7265625,
+  "fpr_at_95_tpr": 0.734375,
+  "threshold_95_known": 0.5295003771781921,
+  "known_mean": 0.8827872276306152,
+  "unknown_mean": 0.7279586791992188,
+  "pred_counts_unknown_A": {
+    "yutouqiu": {
+      "jipai": 7,
+      "yansuji": 1,
+      "diguaqiu": 12,
+      "zhimaqiu": 19,
+      "bawan": 6,
+      "wagui": 3,
+      "oajian": 2,
+      "choudoufu": 7
+    },
+    "zhupai": {
+      "jipai": 63,
+      "zhimaqiu": 1,
+      "bawan": 2,
+      "luroufan": 1,
+      "oajian": 2,
+      "choudoufu": 2
+    }
+  }
+}

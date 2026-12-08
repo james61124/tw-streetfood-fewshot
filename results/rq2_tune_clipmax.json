@@ -1,0 +1,14 @@
+{
+  "exp": "rq2_tune_clipmax",
+  "method": "clipmax",
+  "note": "Tuning set only: threshold fit so 95% of known val is accepted. AUROC and FPR@95%TPR compare known val with unknown_A. test and unknown_B were not evaluated.",
+  "device": "cpu",
+  "n_known_val": 200,
+  "n_unknown_A": 128,
+  "auroc": 0.5114453125,
+  "fpr_at_95_tpr": 0.984375,
+  "threshold_95_known": 0.2565316453576088,
+  "known_mean": 0.2970440983772278,
+  "unknown_mean": 0.2969227433204651,
+  "prompt": "A photo of {en}, a Taiwanese street food."
+}

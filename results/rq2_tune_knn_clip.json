@@ -1,0 +1,69 @@
+{
+  "exp": "rq2_tune_knn_clip",
+  "method": "knn_clip",
+  "note": "Tuning set only: threshold fit so 95% of known val is accepted. AUROC and FPR@95%TPR compare known val with unknown_A. test and unknown_B were not evaluated.",
+  "device": "cpu",
+  "n_known_val": 200,
+  "n_unknown_A": 128,
+  "auroc": 0.7728125,
+  "fpr_at_95_tpr": 0.765625,
+  "threshold_95_known": 0.8184127092361451,
+  "known_mean": 0.8701850771903992,
+  "unknown_mean": 0.8377851247787476,
+  "k": 1,
+  "k_search_on_val_and_unknown_A": [
+    {
+      "k": 1,
+      "n_known_val": 200,
+      "n_unknown_A": 128,
+      "auroc": 0.7728125,
+      "fpr_at_95_tpr": 0.765625,
+      "threshold_95_known": 0.8184127092361451,
+      "known_mean": 0.8701850771903992,
+      "unknown_mean": 0.8377851247787476
+    },
+    {
+      "k": 5,
+      "n_known_val": 200,
+      "n_unknown_A": 128,
+      "auroc": 0.7376171875,
+      "fpr_at_95_tpr": 0.8359375,
+      "threshold_95_known": 0.7882464438676834,
+      "known_mean": 0.8441663980484009,
+      "unknown_mean": 0.8156493902206421
+    },
+    {
+      "k": 10,
+      "n_known_val": 200,
+      "n_unknown_A": 128,
+      "auroc": 0.7308984375,
+      "fpr_at_95_tpr": 0.8671875,
+      "threshold_95_known": 0.769091859459877,
+      "known_mean": 0.8315450549125671,
+      "unknown_mean": 0.8039563894271851
+    },
+    {
+      "k": 20,
+      "n_known_val": 200,
+      "n_unknown_A": 128,
+      "auroc": 0.7119140625,
+      "fpr_at_95_tpr": 0.890625,
+      "threshold_95_known": 0.7499188005924224,
+      "known_mean": 0.8157972097396851,
+      "unknown_mean": 0.791396975517273
+    },
+    {
+      "k": 50,
+      "n_known_val": 200,
+      "n_unknown_A": 128,
+      "auroc": 0.6793359375,
+      "fpr_at_95_tpr": 0.9140625,
+      "threshold_95_known": 0.7266902446746826,
+      "known_mean": 0.7906428575515747,
+      "unknown_mean": 0.7714563012123108
+    }
+  ],
+  "reference": "fewshot_kall_s0 (810 train images)",
+  "features": "CLIP ViT-B/32 image (512-d)",
+  "note_knn": "Added after the first final run of the four planned scores. k and the threshold were chosen on known val + unknown_A only; test + unknown_B were scored once with them frozen."
+}
