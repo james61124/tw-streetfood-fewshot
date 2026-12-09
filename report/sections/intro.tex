@@ -26,7 +26,6 @@ We build a dataset of ten Taiwanese street foods that deliberately contains four
 RQ2 and RQ3 reuse a single frozen ResNet-50 and CLIP, so all three questions are answered on the same splits and
 models.
 
-\textbf{Findings.}
 \textbf{Findings.} (RQ1) Pretraining matters far more than data: with 5 photos per class a fine-tuned ResNet-50
 reaches 72\% where a scratch CNN reaches 27\%, and a linear probe on frozen CLIP features is better still at every
 budget (84.5\% at 5 photos, 95.1\% at 81). CLIP zero-shot is worth about two labeled photos per class, and an
