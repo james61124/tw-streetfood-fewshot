@@ -1,0 +1,25 @@
+{
+  "exp": "extra_mcm_t001",
+  "T": 0.01,
+  "note": "T fixed a priori to CLIP's logit scale (1/100); threshold = 5% quantile of known val scores.",
+  "T=1": {
+    "auroc_val_vs_A": 0.3780078125,
+    "fpr95_val_vs_A": 0.9609375,
+    "auroc_test_vs_B": 0.817776,
+    "fpr95_test_vs_B": 0.656,
+    "threshold": 0.10194466263055801,
+    "unknown_B_accepted": 0.536,
+    "known_acc_at_threshold": 0.696,
+    "closed_set_acc": 0.74
+  },
+  "T=0.01": {
+    "auroc_val_vs_A": 0.360703125,
+    "fpr95_val_vs_A": 0.96875,
+    "auroc_test_vs_B": 0.749024,
+    "fpr95_test_vs_B": 0.736,
+    "threshold": 0.3173850178718567,
+    "unknown_B_accepted": 0.704,
+    "known_acc_at_threshold": 0.718,
+    "closed_set_acc": 0.74
+  }
+}
